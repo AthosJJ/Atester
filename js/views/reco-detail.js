@@ -13,9 +13,10 @@ import { personsOf } from '../store/persons.js';
 import { subcat } from '../store/settings.js';
 import { loadLeaflet, attachBaseLayer, pinIcon, placeUrl } from '../services/map.js';
 import { directionsButton } from '../components/directions.js';
-import { fetchDetails } from '../services/tmdb.js';
+import { watchPage } from '../services/tmdb.js';
 import { tmdbKey } from '../services/keys.js';
 import { bookPage } from '../services/books.js';
+import { refreshFilm, freshen } from '../services/freshen.js';
 import { errorMessage } from '../services/http.js';
 import { openEdit } from './add.js';
 import { STATUS, CATEGORIES, MAP_MAX_ZOOM } from '../config.js';
@@ -83,6 +84,29 @@ function whenText(iso) {
   return n != null && n >= 0 && n <= 30 ? `${rel} · ${shortDate(iso)}` : rel;
 }
 
+/* Liens d'un lieu : le site trouvé dans OpenStreetMap va dans le bloc Adresse et
+   le lien saisi garde sa ligne. S'ils mènent au même site, ou s'il n'y a que le
+   lien saisi, un seul bouton suffit. */
+function placeLinks(r) {
+  const own = safeUrl(r.link), site = r.details.website;
+  return own && site && hostOf(own) !== hostOf(site) ? { site, own } : { site: own || site, own: '' };
+}
+
+function siteLink(r) {
+  const url = placeLinks(r).site;
+  const search = 'https://www.google.com/search?q=' + encodeURIComponent([r.title, r.details.city].filter(Boolean).join(' '));
+  return `<a class="btn btn-soft sm block site-link" href="${esc(url || search)}" target="_blank" rel="noopener">
+    ${icon(url ? 'globe' : 'search', { size: 17 })}<span class="ellipsis">${url ? esc(hostOf(url)) : 'Chercher le site web'}</span>${icon('external-link', { size: 15 })}</a>`;
+}
+
+/* Plateforme : le film lui-même quand son adresse est connue, sinon la page
+   « Où regarder » de TMDB, qui y mène. */
+function platformLink(d, name) {
+  const url = d.links[name] || (d.tmdbId ? watchPage(d) : '');
+  if (!url) return `<span class="tag platform">${esc(name)}</span>`;
+  return `<a class="tag platform" href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}${icon('external-link', { size: 14 })}</a>`;
+}
+
 function infoBlock(r) {
   const d = r.details;
   if (r.category === 'place') {
@@ -94,6 +118,7 @@ function infoBlock(r) {
         ${directionsButton(r, { cls: 'btn btn-primary sm', size: 17 })}
         ${hasAddr ? `<button type="button" class="btn btn-soft sm" data-act="copy-address">${icon('copy', { size: 17 })}Copier l’adresse</button>` : ''}
       </div>
+      ${siteLink(r)}
       ${d.lat == null ? `<button type="button" class="btn btn-ghost sm block" data-act="edit-position" style="margin-top:10px">${icon('map-pin', { size: 17 })}Ajouter la position</button>` : ''}
     </section>`;
   }
@@ -109,7 +134,7 @@ function infoBlock(r) {
       ${d.genres?.length ? `<div class="tags" style="margin-top:12px">${d.genres.map((g) => `<span class="tag">${esc(g)}</span>`).join('')}</div>` : ''}
       <h3 class="block-title" style="margin-top:16px">${icon('tv', { size: 16 })}Où le voir</h3>
       ${d.platforms?.length
-        ? `<div class="tags">${d.platforms.map((p) => `<span class="tag platform">${esc(p)}</span>`).join('')}</div>`
+        ? `<div class="tags">${d.platforms.map((p) => platformLink(d, p)).join('')}</div>`
         : `<p class="muted" style="font-size:14px">${d.tmdbId ? 'Pas disponible en streaming par abonnement en France pour l’instant.' : 'Plateformes inconnues.'}</p>`}
       ${d.tmdbId ? `<button type="button" class="btn btn-ghost sm" data-act="refresh-platforms" style="margin-top:12px">${icon('refresh-cw', { size: 16 })}Actualiser les plateformes</button>
         <p class="credit">Plateformes : JustWatch · Données : TMDB</p>` : ''}
@@ -126,7 +151,7 @@ function infoBlock(r) {
       ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<div><span class="k">${k}</span><b>${esc(v)}</b></div>`).join('')}</div>` : ''}
       ${!d.author && !facts.length ? '<p class="muted">Pas d’autres infos pour l’instant.</p>' : ''}
       ${d.googleId ? `<a class="btn btn-ghost sm block" style="margin-top:12px" href="${esc(bookPage(d.googleId))}" target="_blank" rel="noopener">${icon('external-link', { size: 17 })}Voir sur Google Books</a>
-        <p class="credit">Données : Google Books</p>` : ''}
+        <p class="credit"><img class="google" src="./icons/powered-by-google.png" width="62" height="30" alt="powered by Google"></p>` : ''}
     </section>`;
   }
   return `<section class="dblock">
@@ -161,6 +186,7 @@ function render() {
     if (r.category === 'place' && r.details.lat != null) initMiniMap(r);
   }
   navbar.querySelector('.navbar-title').textContent = r.title;
+  const link = r.category === 'place' ? placeLinks(r).own : safeUrl(r.link);
 
   bodyEl.innerHTML = `
     <h1 class="dtitle">${esc(r.title)}</h1>
@@ -183,8 +209,8 @@ function render() {
 
     ${infoBlock(r)}
 
-    ${r.link ? `<a class="dblock link-row" href="${esc(safeUrl(r.link))}" target="_blank" rel="noopener">
-      ${icon('link', { size: 18 })}<span class="grow ellipsis">${esc(hostOf(safeUrl(r.link)))}</span>${icon('external-link', { size: 16 })}</a>` : ''}
+    ${link ? `<a class="dblock link-row" href="${esc(link)}" target="_blank" rel="noopener">
+      ${icon('link', { size: 18 })}<span class="grow ellipsis">${esc(hostOf(link))}</span>${icon('external-link', { size: 16 })}</a>` : ''}
 
     ${r.status === 'done' ? `<section class="dblock">
       <h2 class="block-title">${icon('star', { size: 16 })}Mon avis<span class="grow"></span>
@@ -220,9 +246,8 @@ async function refreshPlatforms(r, btn) {
   btn?.classList.add('busy');
   try {
     if (!(await tmdbKey.ensure())) { toast(tmdbKey.message(), { icon: 'info' }); return; }
-    const d = await fetchDetails(r.details.tmdbType, r.details.tmdbId);
-    await updateReco(r.id, { details: { platforms: d.platforms, seasons: d.seasons, genres: d.genres.length ? d.genres : r.details.genres, overview: r.details.overview || d.overview, posterPath: r.details.posterPath || d.posterPath } });
-    toast(d.platforms.length ? `Disponible sur ${d.platforms.join(', ')}` : 'Aucune plateforme par abonnement en France', { icon: 'tv' });
+    const { platforms } = (await refreshFilm(r)).details;
+    toast(platforms.length ? `Disponible sur ${platforms.join(', ')}` : 'Aucune plateforme par abonnement en France', { icon: 'tv' });
   } catch (err) {
     toast(errorMessage(err), { icon: 'wifi-off' });
   } finally {
@@ -330,6 +355,7 @@ export default {
     recoId = route.id;
     render();
     onScroll();
+    freshen(getReco(recoId));
   },
   hide() {
     destroyMiniMap();

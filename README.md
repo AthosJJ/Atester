@@ -7,8 +7,8 @@ Cahier des charges : [SPEC.md](SPEC.md) · Améliorations ergonomiques intégré
 ## Fonctionnalités
 
 - **Ajout rapide en un écran** (bouton + central) : catégorie pré-sélectionnée, le clavier s'ouvre quand on touche « Quoi », suggestions dès 3 caractères (lieux via Photon/OpenStreetMap, films et séries via TMDB, livres via Google Books, podcasts via iTunes), « Je suis devant » (position GPS et adresse), personnes récentes en un tap, sous-catégorie devinée, détection des doublons (« Déjà recommandé par Paul — ajouter Marie ? »), brouillon conservé.
-- **Lieux** : carte sur fond vectoriel OpenFreeMap, sans clé ni compte (épingles colorées par sous-catégorie, groupes au-delà de 30, recadrage automatique, aperçu flottant, « Me localiser »), repli automatique sur les tuiles OpenStreetMap, zoom à un doigt comme dans Plans (toucher deux fois puis glisser), ou liste avec distances, « Zone de la carte ». Itinéraire au choix dans Plans, Google Maps ou Waze, ou directement dans l'app choisie en Réglages.
-- **Films et séries** : grille d'affiches 2:3, plateformes en France (JustWatch via TMDB), « Actualiser les plateformes ».
+- **Lieux** : carte sur fond vectoriel OpenFreeMap, sans clé ni compte (épingles colorées par sous-catégorie, groupes au-delà de 30, recadrage automatique, aperçu flottant, « Me localiser »), repli automatique sur les tuiles OpenStreetMap, zoom à un doigt comme dans Plans (toucher deux fois puis glisser), ou liste avec distances, « Zone de la carte ». Itinéraire au choix dans Plans, Google Maps ou Waze, ou directement dans l'app choisie en Réglages ; site web du lieu.
+- **Films et séries** : grille d'affiches 2:3, plateformes en France (JustWatch via TMDB), chacune ouvrant le film ou, à défaut, la page « Où regarder » de TMDB.
 - **Livres et podcasts** dans un même onglet : puces Livres et Podcasts pour isoler un type et ouvrir ses genres, statuts adaptés (À lire, À écouter). Livres : couverture, auteur, année, pages, lien vers Google Books. Podcasts : pochette, épisode précis, « Ouvrir dans Podcasts ».
 - **Personnes** : photo facultative (photothèque ou appareil photo, recadrage dans un cercle), compteurs par catégorie, note moyenne, fiche avec « Ses lieux sur la carte », « Ajouter une recommandation de… », renommer, couleur, fusionner, supprimer.
 - **Filtres** communs (personne, sous-catégorie, statut, ville, plateforme, favoris, note minimale) combinables, compteur en direct, valeurs sans résultat grisées, puces retirables, recherche sans accents, tri ; tout est gardé dans l'URL et sur l'appareil.
@@ -66,14 +66,14 @@ js/router.js            routes par hash (#/lieux, #/reco/:id…)
 js/config.js            catégories, sous-catégories par défaut, palettes, version
 js/utils.js             texte, dates relatives, couleurs, stockage local
 js/store/               synchronisation Firestore (cloud), recommandations, personnes, filtres, réglages, événements
-js/services/            Firebase, compte, clés d'API, ancien stockage, Photon, TMDB, Google Books, iTunes, sauvegarde, géolocalisation, carte, photos, clavier et viewport iOS, exemples, HTTP
+js/services/            Firebase, compte, clés d'API, ancien stockage, Photon, sites des lieux, TMDB, liens des plateformes, mise à jour des fiches, Google Books, iTunes, sauvegarde, géolocalisation, carte, photos, clavier et viewport iOS, exemples, HTTP
 js/views/               connexion, Lieux, Films & séries, Livres & podcasts, Personnes, fiches, ajout, réglages
 js/components/          barre d'onglets, panneaux, filtres, cartes, avatars, recadrage photo, itinéraire, notes, toasts, gestes, icônes
 vendor/                 Leaflet 1.9, Leaflet.markercluster 1.5, MapLibre GL 6, maplibre-gl-leaflet (hors ligne, sans CDN ; le SDK Firebase vient du CDN officiel et est gardé par le service worker)
-icons/                  icônes 64, 180, 192, 512, maskable et écrans de lancement
+icons/                  icônes 64, 180, 192, 512, maskable, écrans de lancement, logos TMDB et Google
 tools/                  make-icons.mjs, extract-icons.mjs, check-sw.mjs
 ```
 
 ## Crédits
 
-Carte : données © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), fonds de carte [OpenFreeMap](https://openfreemap.org) (© [OpenMapTiles](https://www.openmaptiles.org/)), affichés avec Leaflet et MapLibre GL ; recherche de lieux Photon (komoot). Films et séries : [TMDB](https://www.themoviedb.org) ; ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB (This product uses the TMDB API but is not endorsed or certified by TMDB) ; plateformes : JustWatch. Livres : Google Books. Podcasts : API iTunes Search d'Apple. Comptes et données : Firebase (SDK Apache 2.0). Icônes Lucide (ISC). Leaflet et Leaflet.markercluster (BSD / MIT), MapLibre GL JS (BSD-3) et maplibre-gl-leaflet (ISC), licences dans `vendor/`.
+Carte : données © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), fonds de carte [OpenFreeMap](https://openfreemap.org) (© [OpenMapTiles](https://www.openmaptiles.org/)), affichés avec Leaflet et MapLibre GL ; recherche de lieux Photon (komoot), sites des lieux Nominatim. Films et séries : [TMDB](https://www.themoviedb.org) ; cette application utilise TMDB et ses API mais n'est ni soutenue, ni certifiée, ni approuvée par TMDB (This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB) ; plateformes : JustWatch ; liens Netflix et Apple TV : Wikidata (CC0). Livres : Google Books. Podcasts : API iTunes Search d'Apple. Comptes et données : Firebase (SDK Apache 2.0). Icônes Lucide (ISC). Leaflet et Leaflet.markercluster (BSD / MIT), MapLibre GL JS (BSD-3) et maplibre-gl-leaflet (ISC), licences dans `vendor/`.

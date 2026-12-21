@@ -6,6 +6,7 @@ import { allRecos, getReco } from './store/recommendations.js';
 import { me, ensureMe } from './store/persons.js';
 import { watchAuth, logout } from './services/account.js';
 import { tmdbKey } from './services/keys.js';
+import { freshenFilms } from './services/freshen.js';
 import { legacySummary } from './services/legacy.js';
 import { showLogin, hideLogin } from './views/login.js';
 import {
@@ -421,6 +422,7 @@ async function startApp(user) {
 
   registerSW();
   tmdbKey.load();
+  setTimeout(freshenFilms, 6000);
   silentPosition();
   offerLegacyImport();
 

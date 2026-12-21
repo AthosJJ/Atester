@@ -19,7 +19,7 @@ import {
 import { subcats, subcat, getPref, setPref } from '../store/settings.js';
 import { passesFilters, getFilters, setFilters } from '../store/filters.js';
 import { searchPlaces, reverseGeocode, guessPlaceSubcat } from '../services/photon.js';
-import { searchTitles, fetchDetails, posterUrl } from '../services/tmdb.js';
+import { searchTitles, fetchDetails, mergeDetails, posterUrl } from '../services/tmdb.js';
 import { searchShows, searchEpisodes } from '../services/itunes.js';
 import { isAbort, errorMessage } from '../services/http.js';
 import { getPosition, lastPosition, geoErrorMessage } from '../services/geo.js';
@@ -435,7 +435,7 @@ function renderSugg(items, { loading = false, error = null, noKey = false } = {}
   if (noKey) html += `<div class="sug info">${icon('info', { size: 18 })}${esc(keyOf().message())}</div>`;
   if (error) html += `<div class="sug info">${icon(error.kind === 'offline' ? 'wifi-off' : 'cloud-off', { size: 18 })}${esc(errorMessage(error))}</div>`;
   if (!loading && !error && !noKey && !items.length) html += `<div class="sug info">${icon('search', { size: 18 })}Aucune suggestion</div>`;
-  if (items.length && f.category === 'book') html += '<div class="sug info src">Résultats : Google Books</div>';
+  if (items.length && f.category === 'book') html += '<div class="sug info src"><img class="google" src="./icons/powered-by-google.png" width="62" height="30" alt="powered by Google"></div>';
   html += freeRow();
   showSugg(html);
 }
@@ -535,22 +535,13 @@ function loadTmdb() {
   form.detailsMerged = false;
   form.detailsPromise = fetchDetails(tmdbType, tmdbId).then((d) => {
     if (f === form && !form.saved && form.details.tmdbId === tmdbId) {
-      mergeTmdb(form.details, d);
+      mergeDetails(form.details, d);
       if (d.documentary) setSubcatGuess('documentaire');
       if (form.picked && d.platforms.length) { form.picked.sub += ` · ${d.platforms.slice(0, 2).join(', ')}`; if (sheet && !sheet.closed) renderPicked(); }
       form.detailsMerged = true;
     }
     return d;
   }).catch(() => null);
-}
-
-function mergeTmdb(details, d) {
-  details.genres = d.genres;
-  details.platforms = d.platforms;
-  details.seasons = d.seasons;
-  if (!details.overview) details.overview = d.overview;
-  if (!details.year) details.year = d.year;
-  if (!details.posterPath) details.posterPath = d.posterPath;
 }
 
 function unpick() {
@@ -573,6 +564,7 @@ async function iAmHere(btn) {
   try {
     const pos = await getPosition();
     if (stale()) return;
+    const before = f.details.osmId;
     f.details = { ...emptyDetails('place'), ...f.details, lat: pos.lat, lng: pos.lng, source: 'gps', osmId: null };
     let label = `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`;
     if (navigator.onLine) {
@@ -590,6 +582,7 @@ async function iAmHere(btn) {
               hideNeed('title');
             }
             f.details.osmId = r.osmId;
+            if (r.osmId !== before) Object.assign(f.details, { website: '', checkedAt: null });
             setSubcatGuess(guessPlaceSubcat(r.osmKey, r.osmValue));
           }
         }
@@ -728,8 +721,8 @@ async function save() {
           const cur = getReco(r.id);
           if (!d || !cur) return;
           const det = { ...cur.details };
-          mergeTmdb(det, d);
-          updateReco(r.id, { details: det });
+          mergeDetails(det, d);
+          updateReco(r.id, { details: det }, { touch: false });
         });
       }
       closeAfterSave();
@@ -784,10 +777,10 @@ async function save() {
       pending.then((d) => {
         if (!d || !getReco(reco.id)) return;
         const det = { ...getReco(reco.id).details };
-        mergeTmdb(det, d);
+        mergeDetails(det, d);
         const patch = { details: det };
         if (d.documentary && getReco(reco.id).subcategory === 'film') patch.subcategory = 'documentaire';
-        updateReco(reco.id, patch);
+        updateReco(reco.id, patch, { touch: false });
       });
     }
     await setPref('lastCategory', f.category);

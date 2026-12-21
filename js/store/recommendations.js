@@ -33,8 +33,8 @@ export const recosOf = (cat) => list.filter((r) => r.category === cat);
 export const recosByPerson = (pid) => list.filter((r) => r.personIds.includes(pid));
 
 export function emptyDetails(category) {
-  if (category === 'place') return { address: '', city: '', lat: null, lng: null, osmId: null, source: null };
-  if (category === 'screen') return { tmdbId: null, tmdbType: null, year: null, posterPath: null, genres: [], platforms: [], overview: '', seasons: null };
+  if (category === 'place') return { address: '', city: '', lat: null, lng: null, osmId: null, source: null, website: '', checkedAt: null };
+  if (category === 'screen') return { tmdbId: null, tmdbType: null, year: null, posterPath: null, genres: [], platforms: [], links: {}, overview: '', seasons: null, checkedAt: null };
   if (category === 'book') return { googleId: null, isbn: '', author: '', year: null, pages: null, coverUrl: '' };
   return { itunesId: null, showName: '', author: '', artworkUrl: '', episodeTitle: '', appleUrl: '', feedUrl: '' };
 }
@@ -42,7 +42,8 @@ export function emptyDetails(category) {
 const isDate = (s) => typeof s === 'string' && !isNaN(new Date(s));
 const str = (s) => (s == null ? '' : String(s));
 const num = (n) => (n === '' || n == null || !isFinite(Number(n)) ? null : Number(n));
-const https = (u) => (/^https:\/\/[^\s"'<>\\]+$/i.test(u || '') ? u : ''); // image ou page d'une API
+const https = (u) => (typeof u === 'string' && /^https:\/\/[^\s"'<>\\]+$/i.test(u) ? u : ''); // image ou page d'une API
+const web = (u) => (typeof u === 'string' && /^https?:\/\/[^\s"'<>\\]+$/i.test(u) ? u : ''); // site trouvé dans OpenStreetMap
 
 /* Garantit la forme d'une recommandation (création, édition, import). */
 export function normalizeReco(r) {
@@ -55,10 +56,14 @@ export function normalizeReco(r) {
     details.lat = num(details.lat);
     details.lng = num(details.lng);
     if (details.lat == null || details.lng == null) { details.lat = null; details.lng = null; }
+    details.website = web(details.website);
+    details.checkedAt = isDate(details.checkedAt) ? details.checkedAt : null;
   }
   if (category === 'screen') {
     details.genres = Array.isArray(details.genres) ? details.genres.map(str).filter(Boolean) : [];
     details.platforms = Array.isArray(details.platforms) ? details.platforms.map(str).filter(Boolean) : [];
+    details.links = Object.fromEntries(Object.entries(details.links || {}).filter(([, u]) => https(u)));
+    details.checkedAt = isDate(details.checkedAt) ? details.checkedAt : null;
     if (!/^\/[\w.-]+$/.test(details.posterPath || '')) details.posterPath = null;
   }
   if (category === 'book') {
@@ -137,7 +142,9 @@ function changedFields(cur, next) {
   return out;
 }
 
-export async function updateReco(id, patch, { silent = false } = {}) {
+/* touch: false pour une mise à jour automatique (plateformes, site web) :
+   la fiche n'est pas « modifiée » aux yeux de la personne. */
+export async function updateReco(id, patch, { silent = false, touch = true } = {}) {
   const cur = byId.get(id);
   if (!cur) return null;
   const next = { ...cur, ...patch };
@@ -150,7 +157,7 @@ export async function updateReco(id, patch, { silent = false } = {}) {
     next.doneAt = patch.status === 'done' ? nowISO() : null;
   }
   if (next.status !== 'done') next.rating = null;
-  next.updatedAt = nowISO();
+  if (touch) next.updatedAt = nowISO();
   const r = normalizeReco(next);
   keep(r);
   if (r.category !== cur.category) put('recommendations', id, r);

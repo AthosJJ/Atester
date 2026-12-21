@@ -152,8 +152,9 @@ function render() {
       <h2 class="sgroup-title">À propos</h2>
       <div class="scard about">
         <p>Carte : <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a>, Photon.</p>
-        <p>Films et séries : <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>, JustWatch. Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.</p>
-        <p>Podcasts : Apple. Icônes : Lucide.</p>
+        <p><a href="https://www.themoviedb.org" target="_blank" rel="noopener"><img src="./icons/tmdb.svg" width="56" height="24" alt="TMDB"></a></p>
+        <p>Films et séries&nbsp;: TMDB, JustWatch, Wikidata. Cette application utilise TMDB et ses API mais n’est ni soutenue, ni certifiée, ni approuvée par TMDB.</p>
+        <p>Livres&nbsp;: Google Books. Podcasts&nbsp;: Apple. Icônes&nbsp;: Lucide.</p>
       </div>
     </section>
 

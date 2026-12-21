@@ -191,3 +191,15 @@ Demande : ajouter les livres à l'onglet Podcasts. Écart assumé avec SPEC.md �
 - **Brouillon** : il est retrouvé même si on a changé de catégorie avant de fermer le panneau.
 - **Barre du bas** : libellés longs sur deux lignes, lisibles dès 360 px.
 - **Appareil resté sur une version plus ancienne** : les livres y apparaissent dans Lieux jusqu'à la mise à jour, sans perte.
+
+## 19. Version 2.2.0 : plateformes et sites en un geste
+
+Demande : toucher une plateforme pour arriver sur le film, et ouvrir le site d'un restaurant depuis sa fiche.
+
+- **Plateformes** : chaque nom de « Où le voir » est un lien. Il ouvre le film lui-même quand son adresse est connue : page officielle indiquée par TMDB (Netflix, Disney+, Prime Video, Apple TV, Canal+, Crunchyroll, Arte, France TV, MUBI) ou identifiant Wikidata (Netflix, Apple TV). Sinon il ouvre la page « Où regarder » de TMDB pour la France, qui mène au film sur chaque plateforme : un geste de plus, car TMDB n'a pas le droit de donner ces liens dans son API.
+- HBO Max, Paramount+ et les « Amazon Channel » passent toujours par la page TMDB : leurs adresses changent selon le pays ou l'abonnement. « Netflix Standard with Ads » et « Netflix » ne font plus qu'une étiquette.
+- **Site d'un lieu** : bouton dans le bloc Adresse avec le site connu d'OpenStreetMap (service Nominatim, une demande par lieu). Sans site connu : « Chercher le site web ». Le lien saisi à la main reste affiché à côté s'il mène ailleurs.
+- **Mise à jour automatique** : plateformes et liens sont revérifiés à l'ouverture d'une fiche et, pour 8 films au plus, à chaque lancement. Un titre à voir est revu après 30 jours, les autres après 150 (TMDB limite la conservation de ses données à six mois). La fiche n'est pas marquée « modifiée ».
+- **Logos obligatoires** : TMDB dans « À propos », « powered by Google » sous les résultats et sur la fiche d'un livre, sur fond blanc dans les deux thèmes.
+- **Données** : `details.links` (plateforme → adresse), `details.website`, `details.checkedAt`. Seules les adresses https (ou http pour le site d'un lieu) sont gardées, à la lecture comme à l'import. `schemaVersion` reste à 1.
+- Modules : `js/services/platforms.js`, `js/services/osm.js`, `js/services/freshen.js`.

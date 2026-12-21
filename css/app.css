@@ -1318,6 +1318,13 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
   font-size: 13px; font-weight: 600; color: var(--ink-2);
 }
 .tag.platform { background: var(--accent-soft); color: var(--accent-ink); }
+a.tag.platform { height: 40px; padding: 0 13px 0 15px; font-size: 14.5px; transition: transform .45s var(--spring); }
+a.tag.platform:active { transform: scale(.94); transition-duration: .12s; }
+a.tag.platform .i { opacity: .7; }
+.site-link { margin-top: 10px; }
+.site-link .i:last-child { opacity: .6; }
+/* Logo imposé par Google : tel quel, sur fond blanc dans les deux thèmes. */
+.google { display: inline-block; padding: 3px 7px; border-radius: 8px; background: var(--paper); }
 .synopsis { font-size: 15px; line-height: 1.55; color: var(--ink-2); }
 .synopsis.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .credit { font-size: 12px; color: var(--faint); margin-top: 10px; }

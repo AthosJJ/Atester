@@ -2,6 +2,7 @@
    être une « clé d'API » v3 ou un « jeton d'accès en lecture » v4. */
 import { fetchJSON, ApiError } from './http.js';
 import { tmdbKey } from './keys.js';
+import { directLinks } from './platforms.js';
 
 const API = 'https://api.themoviedb.org/3';
 export const IMG = 'https://image.tmdb.org/t/p/';
@@ -43,11 +44,33 @@ export async function searchTitles(q, { signal } = {}) {
     }));
 }
 
+/* Reporte dans les détails d'une fiche ce que TMDB vient de donner. */
+export const mergeDetails = (details, d) => Object.assign(details, {
+  genres: d.genres.length ? d.genres : details.genres,
+  platforms: d.platforms,
+  links: d.links,
+  checkedAt: d.checkedAt,
+  seasons: d.seasons,
+  year: d.year || details.year,
+  overview: d.overview || details.overview,
+  posterPath: d.posterPath || details.posterPath
+});
+
+/* Page TMDB « Où regarder » en France : TMDB n'a pas le droit de donner les
+   liens de JustWatch dans son API, mais cette page mène au film sur chaque
+   plateforme. */
+export const watchPage = (d) => `https://www.themoviedb.org/${d.tmdbType}/${d.tmdbId}/watch?locale=FR`;
+
+/* « Netflix Standard with Ads » et « Netflix » sont la même plateforme. */
+const platformNames = (list) => [...new Set(list.map((p) => p.provider_name.replace(/( standard| basic)? with ads$/i, '')))];
+
 /* Détails à l'enregistrement : titre français, année, genres, synopsis,
-   saisons et plateformes par abonnement en France (source JustWatch). */
+   saisons et plateformes par abonnement en France (source JustWatch), avec le
+   lien direct quand il est connu. */
 export async function fetchDetails(type, id, { signal } = {}) {
-  const d = await call(`/${type}/${id}`, { language: 'fr-FR', append_to_response: 'watch/providers' }, { signal });
+  const d = await call(`/${type}/${id}`, { language: 'fr-FR', append_to_response: 'watch/providers,external_ids' }, { signal });
   const fr = d['watch/providers']?.results?.FR || {};
+  const platforms = platformNames(fr.flatrate || []);
   return {
     title: d.title || d.name || '',
     year: (d.release_date || d.first_air_date || '').slice(0, 4) || null,
@@ -55,7 +78,9 @@ export async function fetchDetails(type, id, { signal } = {}) {
     overview: d.overview || '',
     seasons: type === 'tv' ? (d.number_of_seasons ?? null) : null,
     posterPath: d.poster_path || null,
-    platforms: (fr.flatrate || []).map((p) => p.provider_name),
+    platforms,
+    links: await directLinks(platforms, { type, homepage: d.homepage, wikidata: d.external_ids?.wikidata_id, signal }),
+    checkedAt: new Date().toISOString(),
     documentary: (d.genres || []).some((g) => g.id === 99)
   };
 }

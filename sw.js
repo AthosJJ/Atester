@@ -7,7 +7,7 @@
    le réseau.
    Publier une version = incrémenter CACHE_VERSION (et APP_VERSION dans js/config.js).
    Vérifier la liste : node tools/check-sw.mjs */
-const CACHE_VERSION = 'a-tester-v2.1.0';
+const CACHE_VERSION = 'a-tester-v2.2.0';
 const TILE_CACHE = 'a-tester-tiles-ofm'; // 1.2 : tuiles OpenFreeMap et OSM (l'ancien cache CARTO est purgé)
 const MAP_CACHE = 'a-tester-map';        // styles, polices et icônes de la carte
 const MAP_HOST = 'tiles.openfreemap.org';
@@ -44,14 +44,17 @@ const SHELL = [
   './js/services/books.js',
   './js/services/demo.js',
   './js/services/firebase.js',
+  './js/services/freshen.js',
   './js/services/geo.js',
   './js/services/http.js',
   './js/services/itunes.js',
   './js/services/keys.js',
   './js/services/legacy.js',
   './js/services/map.js',
+  './js/services/osm.js',
   './js/services/photo.js',
   './js/services/photon.js',
+  './js/services/platforms.js',
   './js/services/tmdb.js',
   './js/services/viewport.js',
   './js/views/add.js',
@@ -97,7 +100,9 @@ const SHELL = [
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
-  './icons/favicon-64.png'
+  './icons/favicon-64.png',
+  './icons/powered-by-google.png',
+  './icons/tmdb.svg'
 ];
 
 self.addEventListener('install', (event) => {
