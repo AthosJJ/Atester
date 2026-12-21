@@ -14,7 +14,7 @@ import {
   getReco, createReco, updateReco, addPersonsTo, findDuplicate, emptyDetails
 } from '../store/recommendations.js';
 import {
-  getPerson, me, recentPersons, searchPersons, findByName, createPerson, personsOf
+  getPerson, allPersons, me, recentPersons, searchPersons, findByName, createPerson, personsOf
 } from '../store/persons.js';
 import { subcats, subcat, getPref, setPref } from '../store/settings.js';
 import { passesFilters } from '../store/filters.js';
@@ -25,7 +25,7 @@ import { isAbort, errorMessage } from '../services/http.js';
 import { getPosition, lastPosition, geoErrorMessage } from '../services/geo.js';
 import { loadLeaflet, attachBaseLayer, pinIcon } from '../services/map.js';
 import { CATEGORIES, CATEGORY_KEYS, TAB_OF, SEARCH_DEBOUNCE, DEFAULT_MAP_VIEW, MAP_MAX_ZOOM } from '../config.js';
-import { esc, inkOn, debounce, localDateISO, safeUrl, colorFromName, lsGet, lsSet, haptic, reducedMotion } from '../utils.js';
+import { esc, norm, inkOn, debounce, localDateISO, safeUrl, colorFromName, lsGet, lsSet, haptic, reducedMotion } from '../utils.js';
 
 /* Branchés par app.js : navigation après l'enregistrement. */
 export const addHooks = { saved: null };
@@ -70,6 +70,7 @@ export function openAdd({ category = null, personId = null } = {}) {
   }
   if (personId && getPerson(personId)) f.personIds = [personId];
   build({ restored });
+  if (restored && f.category === 'screen' && f.details.tmdbId && !f.detailsMerged) loadTmdb();
 }
 
 export function openEdit(id, { research = false, focus = null } = {}) {
@@ -415,8 +416,12 @@ async function doSearch() {
   searchCtrl?.abort();
   if (q.length < 3) { showSugg(''); $b('[data-r="spin"]').hidden = true; return; }
   if (!navigator.onLine) { renderSugg([], { error: { kind: 'offline' } }); return; }
-  if (f.category === 'screen' && !hasUsableKey() && !(await ensureKey())) { renderSugg([], { noKey: true }); return; }
   const token = ++searchSeq;
+  if (f.category === 'screen' && !hasUsableKey()) {
+    const ready = await ensureKey();
+    if (token !== searchSeq || !sheet || sheet.closed) return;
+    if (!ready) { renderSugg([], { noKey: true }); return; }
+  }
   searchCtrl = new AbortController();
   const { signal } = searchCtrl;
   $b('[data-r="spin"]').hidden = false;
@@ -469,16 +474,7 @@ function pick(i) {
       thumb: src ? `<span class="thumb poster"><img src="${esc(src)}" alt=""></span>` : null
     };
     setSubcatGuess(it.subcat);
-    const tmdbId = it.tmdbId;
-    f.detailsPromise = fetchDetails(it.tmdbType, tmdbId).then((d) => {
-      if (f && f.details.tmdbId === tmdbId) {
-        mergeTmdb(f.details, d);
-        if (d.documentary) setSubcatGuess('documentaire');
-        if (f.picked && d.platforms.length) { f.picked.sub += ` · ${d.platforms.slice(0, 2).join(', ')}`; if (sheet && !sheet.closed) renderPicked(); }
-        f.detailsMerged = true;
-      }
-      return d;
-    }).catch(() => null);
+    loadTmdb();
   } else {
     f.title = it.showName;
     f.details = { ...emptyDetails('podcast'), itunesId: it.itunesId, showName: it.showName, author: it.author, artworkUrl: it.artworkUrl, appleUrl: it.appleUrl, feedUrl: it.feedUrl, episodeTitle: f.details.episodeTitle || '' };
@@ -495,6 +491,23 @@ function pick(i) {
   haptic();
 }
 
+/* Genres, plateformes et saisons du titre choisi, demandés en arrière-plan.
+   Le formulaire peut être enregistré, fermé ou vidé avant la réponse. */
+function loadTmdb() {
+  const form = f;
+  const { tmdbType, tmdbId } = form.details;
+  form.detailsMerged = false;
+  form.detailsPromise = fetchDetails(tmdbType, tmdbId).then((d) => {
+    if (f === form && !form.saved && form.details.tmdbId === tmdbId) {
+      mergeTmdb(form.details, d);
+      if (d.documentary) setSubcatGuess('documentaire');
+      if (form.picked && d.platforms.length) { form.picked.sub += ` · ${d.platforms.slice(0, 2).join(', ')}`; if (sheet && !sheet.closed) renderPicked(); }
+      form.detailsMerged = true;
+    }
+    return d;
+  }).catch(() => null);
+}
+
 function mergeTmdb(details, d) {
   details.genres = d.genres;
   details.platforms = d.platforms;
@@ -507,6 +520,7 @@ function mergeTmdb(details, d) {
 function unpick() {
   f.picked = null;
   f.detailsPromise = null;
+  f.detailsMerged = false;
   const keepEpisode = f.details.episodeTitle;
   f.details = emptyDetails(f.category);
   if (f.category === 'podcast') f.details.episodeTitle = keepEpisode || '';
@@ -517,14 +531,18 @@ function unpick() {
 
 /* « Je suis devant » : position GPS, adresse par géocodage inverse. */
 async function iAmHere(btn) {
+  const form = f; // la feuille peut être fermée, ou changer de catégorie, pendant l'attente
+  const stale = () => f !== form || f.category !== 'place' || !sheet || sheet.closed;
   btn.classList.add('busy');
   try {
     const pos = await getPosition();
+    if (stale()) return;
     f.details = { ...emptyDetails('place'), ...f.details, lat: pos.lat, lng: pos.lng, source: 'gps', osmId: null };
     let label = `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`;
     if (navigator.onLine) {
       try {
         const r = await reverseGeocode(pos.lat, pos.lng);
+        if (stale()) return;
         if (r) {
           f.details.address = r.street || f.details.address;
           f.details.city = r.city || f.details.city;
@@ -548,7 +566,7 @@ async function iAmHere(btn) {
     syncSave();
     haptic();
   } catch (err) {
-    toast(geoErrorMessage(err), { icon: 'locate-fixed' });
+    if (!stale()) toast(geoErrorMessage(err), { icon: 'locate-fixed' });
   } finally {
     btn.classList.remove('busy');
   }
@@ -598,6 +616,15 @@ function addPersonByName(name) {
   haptic();
 }
 
+/* Un prénom tapé mais pas validé compte aussi : à l'enregistrement, il rejoint
+   les personnes choisies, tel qu'il est écrit (ou celle qui porte ce nom). */
+function takeTypedPerson() {
+  const typed = $b('[data-r="person"]').value;
+  if (!typed.trim()) return;
+  const known = allPersons().find((p) => norm(p.name) === norm(typed));
+  addPersonByName(known ? known.name : typed);
+}
+
 async function resolvePersons(ids) {
   const out = [];
   for (const id of ids) {
@@ -628,6 +655,7 @@ let saving = false;
 
 async function save() {
   if (saving) return;
+  takeTypedPerson();
   f.title = $b('[data-r="quoi"]').value.trim();
   const missing = [];
   if (!f.title) missing.push('title');
@@ -659,9 +687,17 @@ async function save() {
       const pending = !f.detailsMerged ? f.detailsPromise : null;
       data.personIds = await resolvePersons(f.personIds);
       const r = await updateReco(f.id, data);
-      if (pending) pending.then((d) => { if (d) { const det = { ...getReco(r.id).details }; mergeTmdb(det, d); updateReco(r.id, { details: det }); } });
+      if (r && pending) {
+        pending.then((d) => {
+          const cur = getReco(r.id);
+          if (!d || !cur) return;
+          const det = { ...cur.details };
+          mergeTmdb(det, d);
+          updateReco(r.id, { details: det });
+        });
+      }
       closeAfterSave();
-      toast('Modifications enregistrées', { icon: 'check', tone: 'ok' });
+      toast(r ? 'Modifications enregistrées' : 'Cette recommandation a été supprimée entre-temps', r ? { icon: 'check', tone: 'ok' } : { icon: 'info' });
       return;
     }
 
@@ -792,6 +828,7 @@ function bindEvents() {
         f.details = emptyDetails(f.category);
         f.picked = null;
         f.detailsPromise = null;
+        f.detailsMerged = false;
         f.subcat = 'other';
         f.subGuessed = false;
         f.subTouched = false;

@@ -34,6 +34,7 @@ export default {
     header = createHeader(section, {
       tab: TAB,
       title: 'Films & séries',
+      titleEm: 6.7,
       getCtx: () => ({}),
       segment: {
         label: 'Statut',

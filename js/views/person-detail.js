@@ -175,7 +175,7 @@ function merge(p) {
   const s = openSheet({
     title: `Fusionner ${p.name} avec…`,
     sub: `Ses recommandations iront à la personne choisie, puis ${p.name} disparaîtra.`,
-    body: `<div class="who-chips">${ordered.map((x) => personChip(x, { attrs: `data-target="${x.id}"` })).join('')}</div>`
+    body: `<div class="who-chips">${ordered.map((x) => personChip(x, { attrs: `data-target="${esc(x.id)}"` })).join('')}</div>`
   });
   s.body.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-target]');

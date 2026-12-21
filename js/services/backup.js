@@ -65,8 +65,10 @@ export async function exportBackup() {
 
 /* ——— Import ——— */
 
-const validPerson = (p) => p && typeof p.id === 'string' && p.id && typeof p.name === 'string' && p.name.trim();
-const validReco = (r) => r && typeof r.id === 'string' && r.id && CATEGORY_KEYS.includes(r.category)
+/* Identifiants créés par l'app (UUID, « id-… », « me ») ; ils deviennent des noms de documents. */
+const validId = (id) => typeof id === 'string' && /^[\w-]{1,100}$/.test(id) && !/^__.*__$/.test(id);
+const validPerson = (p) => p && validId(p.id) && typeof p.name === 'string' && p.name.trim();
+const validReco = (r) => r && validId(r.id) && CATEGORY_KEYS.includes(r.category)
   && typeof r.title === 'string' && r.title.trim() && Array.isArray(r.personIds);
 
 /* Vérifie le fichier sans rien modifier. Renvoie { data } ou { error }. */

@@ -41,6 +41,7 @@ export function emptyDetails(category) {
 const isDate = (s) => typeof s === 'string' && !isNaN(new Date(s));
 const str = (s) => (s == null ? '' : String(s));
 const num = (n) => (n === '' || n == null || !isFinite(Number(n)) ? null : Number(n));
+const https = (u) => (/^https:\/\/[^\s"'<>\\]+$/i.test(u || '') ? u : ''); // image ou page d'une API
 
 /* Garantit la forme d'une recommandation (création, édition, import). */
 export function normalizeReco(r) {
@@ -57,6 +58,11 @@ export function normalizeReco(r) {
   if (category === 'screen') {
     details.genres = Array.isArray(details.genres) ? details.genres.map(str).filter(Boolean) : [];
     details.platforms = Array.isArray(details.platforms) ? details.platforms.map(str).filter(Boolean) : [];
+    if (!/^\/[\w.-]+$/.test(details.posterPath || '')) details.posterPath = null;
+  }
+  if (category === 'podcast') {
+    details.artworkUrl = https(details.artworkUrl);
+    details.appleUrl = https(details.appleUrl);
   }
   return {
     id: str(r.id) || uid(),

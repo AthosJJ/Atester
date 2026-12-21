@@ -16,6 +16,21 @@ function unlockIfIdle() { if (!stack.length) document.documentElement.classList.
 
 function nextZ() { return String(100 + stack.length * 10); }
 
+/* Retour Android (geste ou bouton) : ferme le panneau du dessus au lieu de
+   quitter l'écran ou l'app. CloseWatcher prend aussi la touche Échap ; sans
+   lui (iPhone, Firefox), app.js écoute la touche. */
+export const HAS_CLOSE_WATCHER = 'CloseWatcher' in window;
+function watchBack(close) {
+  if (!HAS_CLOSE_WATCHER) return null;
+  try {
+    const w = new window.CloseWatcher();
+    w.onclose = () => close('escape');
+    return w;
+  } catch {
+    return null;
+  }
+}
+
 export function openSheet({
   title = '', sub = '', body = '', foot = '', cls = '', label = '', tall = false,
   showClose = true, closeLabel = 'Fermer', headExtra = '', onClose = null
@@ -47,11 +62,11 @@ export function openSheet({
     body: el.querySelector('.sheet-body'),
     foot: el.querySelector('.sheet-foot'),
     closed: false,
-    beforeClose: null,
     onClose,
     close: (reason = 'code') => closeSheet(ctrl, reason)
   };
   stack.push(ctrl);
+  ctrl.watcher = watchBack(ctrl.close);
   lock();
   void el.offsetHeight; // position de départ avant l'animation
   layer.classList.add('open');
@@ -63,8 +78,8 @@ export function openSheet({
 
 function closeSheet(ctrl, reason) {
   if (ctrl.closed) return;
-  if (ctrl.beforeClose && ctrl.beforeClose(reason) === false) return;
   ctrl.closed = true;
+  ctrl.watcher?.destroy();
   const i = stack.indexOf(ctrl);
   if (i >= 0) stack.splice(i, 1);
   if (ctrl.layer.contains(document.activeElement)) document.activeElement.blur();
@@ -167,11 +182,13 @@ export function actionSheet({ title = '', message = '', actions = [], cancel = '
     hideToast();
     const ctrl = { layer, el: layer.querySelector('.asheet'), closed: false, close: () => finish(null) };
     stack.push(ctrl);
+    ctrl.watcher = watchBack(ctrl.close);
     lock();
 
     function finish(value) {
       if (ctrl.closed) return;
       ctrl.closed = true;
+      ctrl.watcher?.destroy();
       const i = stack.indexOf(ctrl);
       if (i >= 0) stack.splice(i, 1);
       layer.classList.add('closing');

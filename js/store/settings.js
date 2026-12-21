@@ -5,7 +5,7 @@
 import { emit } from './events.js';
 import { register, setApp, DELETE } from './cloud.js';
 import { DEFAULT_SUBCATEGORIES, CATEGORY_KEYS, SCHEMA_VERSION } from '../config.js';
-import { norm, lsGet, lsSet, sameData } from '../utils.js';
+import { norm, lsGet, lsSet, sameData, safeColor } from '../utils.js';
 
 const cache = new Map();
 
@@ -49,12 +49,22 @@ const OTHER = {
   podcast: { key: 'other', label: 'Autre', icon: 'headphones', color: '#8A8F98' }
 };
 
+/* Liste venue du compte ou d'un fichier : clés et libellés en texte, couleurs
+   valides (elles finissent dans des attributs style). Une icône inconnue est
+   remplacée à l'affichage. */
+const cleanSubs = (list) => (Array.isArray(list) ? list : [])
+  .filter((s) => s && s.key && s.label)
+  .map((s) => ({ key: String(s.key), label: String(s.label).slice(0, 40), icon: String(s.icon || ''), color: safeColor(s.color) }));
+
+const ready = new WeakMap(); // liste brute → liste nettoyée, « Autre » en dernier
+
 export function subcats(cat) {
-  const list = getMeta('subcategories', DEFAULT_SUBCATEGORIES)[cat] || DEFAULT_SUBCATEGORIES[cat];
-  // « Autre » existe toujours, en dernier.
-  const others = list.filter((s) => s.key !== 'other');
-  const other = list.find((s) => s.key === 'other') || OTHER[cat];
-  return [...others, other];
+  const raw = getMeta('subcategories', DEFAULT_SUBCATEGORIES)[cat] || DEFAULT_SUBCATEGORIES[cat];
+  if (!ready.has(raw)) {
+    const list = cleanSubs(raw);
+    ready.set(raw, [...list.filter((s) => s.key !== 'other'), list.find((s) => s.key === 'other') || OTHER[cat]]);
+  }
+  return ready.get(raw);
 }
 
 export function subcat(cat, key) {
@@ -108,8 +118,7 @@ export async function mergeSubcats(incoming) {
   const all = { ...getMeta('subcategories', DEFAULT_SUBCATEGORIES) };
   for (const cat of CATEGORY_KEYS) {
     const list = subcats(cat);
-    const add = (Array.isArray(incoming[cat]) ? incoming[cat] : [])
-      .filter((s) => s && s.key && s.label && !list.some((x) => x.key === s.key));
+    const add = cleanSubs(incoming[cat]).filter((s) => !list.some((x) => x.key === s.key));
     if (add.length) all[cat] = [...list.slice(0, -1), ...add, list[list.length - 1]];
   }
   await setMeta('subcategories', all);
@@ -118,7 +127,7 @@ export async function mergeSubcats(incoming) {
 export async function replaceSubcats(incoming) {
   const all = {};
   for (const cat of CATEGORY_KEYS) {
-    const list = Array.isArray(incoming?.[cat]) ? incoming[cat].filter((s) => s && s.key && s.label) : [];
+    const list = cleanSubs(incoming?.[cat]);
     all[cat] = list.length ? list : structuredClone(DEFAULT_SUBCATEGORIES[cat]);
   }
   await setMeta('subcategories', all);

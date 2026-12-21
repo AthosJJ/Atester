@@ -84,7 +84,7 @@ export function recoRow(reco, { i = 0, position = null, newId = null, swipe = tr
   const left = leftAction(reco);
   const label = `${reco.title}, ${sub.label}, ${STATUS[reco.category][reco.status]}`;
   const row = `
-    <button type="button" class="row is-${reco.status}${reco.id === newId ? ' is-new' : ''}" data-open="${reco.id}" aria-label="${esc(label)}">
+    <button type="button" class="row is-${reco.status}${reco.id === newId ? ' is-new' : ''}" data-open="${esc(reco.id)}" aria-label="${esc(label)}">
       ${thumb(reco)}
       <span class="row-main">
         <span class="row-title">${reco.favorite ? icon('star', { size: 15, cls: 'fav' }) : ''}<span>${esc(reco.title)}</span></span>
@@ -100,7 +100,7 @@ export function recoRow(reco, { i = 0, position = null, newId = null, swipe = tr
     </button>`;
   if (!swipe) return `<div class="card-in" style="--d:${Math.min(i * 32, 320)}ms">${row}</div>`;
   return `
-    <div class="swipe card-in" data-id="${reco.id}" style="--d:${Math.min(i * 32, 320)}ms;--act-c:${left.color}">
+    <div class="swipe card-in" data-id="${esc(reco.id)}" style="--d:${Math.min(i * 32, 320)}ms;--act-c:${left.color}">
       <div class="swipe-act left" aria-hidden="true"><span class="act-inner">${esc(left.label)}${icon(left.icon, { size: 22, stroke: 2.6 })}</span></div>
       <div class="swipe-act right" aria-hidden="true"><span class="act-inner">${icon('star', { size: 22, stroke: 2.4 })}${reco.favorite ? 'Retirer' : 'Favori'}</span></div>
       ${row}
@@ -119,7 +119,7 @@ export function posterTile(reco, { i = 0, newId = null } = {}) {
     : '';
   const label = `${reco.title}${reco.details?.year ? ' (' + reco.details.year + ')' : ''}, ${STATUS[reco.category][reco.status]}`;
   return `
-    <button type="button" class="tile tile-in is-${reco.status}${reco.id === newId ? ' is-new' : ''}" data-open="${reco.id}" data-id="${reco.id}"
+    <button type="button" class="tile tile-in is-${reco.status}${reco.id === newId ? ' is-new' : ''}" data-open="${esc(reco.id)}" data-id="${esc(reco.id)}"
       style="--d:${Math.min(i * 28, 360)}ms" aria-label="${esc(label)}">
       <span class="tile-poster">
         ${src ? img(src, reco) : `<span class="ph" style="--c:${sub.color}">${icon(sub.icon, { size: 22 })}<span>${esc(reco.title)}</span></span>`}

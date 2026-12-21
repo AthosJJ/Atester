@@ -36,7 +36,7 @@ export function loadKey() {
   return loading;
 }
 
-window.addEventListener('online', () => { if (!key && status !== null) loadKey(); });
+window.addEventListener('online', () => { if (!key) loadKey(); });
 
 export const keyStatus = () => status;
 export const hasUsableKey = () => Boolean(key) && status === 'ok';

@@ -14,8 +14,8 @@ if (!SRC) {
 
 const NAMES = [
   // Navigation et interface
-  'map-pin', 'clapperboard', 'headphones', 'users', 'plus', 'settings', 'search', 'sliders-horizontal',
-  'x', 'check', 'star', 'heart', 'chevron-left', 'chevron-right', 'chevron-down', 'ellipsis', 'pencil',
+  'map-pin', 'clapperboard', 'headphones', 'book-headphones', 'users', 'plus', 'settings', 'search', 'sliders-horizontal',
+  'x', 'check', 'star', 'heart', 'chevron-left', 'chevron-right', 'chevron-down', 'ellipsis', 'ellipsis-vertical', 'pencil',
   'trash-2', 'share', 'download', 'upload', 'calendar', 'link', 'sun', 'moon', 'sun-moon', 'rotate-ccw',
   'undo-2', 'clock', 'circle-check', 'thumbs-down', 'eye', 'eye-off', 'key-round', 'sparkles', 'git-merge',
   'user', 'user-plus', 'info', 'triangle-alert', 'wifi-off', 'refresh-cw', 'arrow-down-up', 'map', 'list',
@@ -28,6 +28,7 @@ const NAMES = [
   // Sous-catégories par défaut
   'utensils', 'wine', 'coffee', 'croissant', 'landmark', 'trees', 'shopping-bag', 'bed',
   'film', 'tv', 'video', 'scroll-text', 'flask-conical', 'briefcase', 'laugh', 'trophy', 'sprout', 'mic',
+  'book', 'feather', 'fingerprint', 'rocket', 'zap', 'user-round',
   // Choix supplémentaires pour les sous-catégories personnalisées
   'pizza', 'soup', 'fish', 'ice-cream-cone', 'cake-slice', 'beer', 'martini', 'chef-hat', 'sandwich',
   'castle', 'church', 'ticket', 'drama', 'music', 'camera', 'book-open', 'library', 'mountain', 'waves',

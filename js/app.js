@@ -14,7 +14,7 @@ import {
 import { initRouter, parseHash, go, back, replaceQuiet, TAB_ROUTES } from './router.js';
 import { renderTabbar, setActiveTab, showTabbar, setFabInvite } from './components/tabbar.js';
 import { toast, showUpdateBanner } from './components/toast.js';
-import { openSheet, closeAllSheets, closeTopSheet, openSheets } from './components/bottom-sheet.js';
+import { openSheet, closeAllSheets, closeTopSheet, openSheets, HAS_CLOSE_WATCHER } from './components/bottom-sheet.js';
 import { hooks as recoHooks } from './components/reco-actions.js';
 import { chooseDirections } from './components/directions.js';
 import { icon } from './components/icons.js';
@@ -203,20 +203,59 @@ async function checkUpdate() {
   else toast('Tu as déjà la dernière version', { icon: 'check', tone: 'ok' });
 }
 
-/* ════════ Installation (Safari, une seule fois) ════════ */
+/* ════════ Installation (proposée une seule fois) ════════
+   Chrome, Edge et Samsung Internet fournissent leur propre fenêtre
+   d'installation : l'app la garde pour l'ouvrir depuis son bouton. Ailleurs
+   (Safari surtout), les étapes à suivre dans le navigateur. */
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  offerInstall();
+});
+window.addEventListener('appinstalled', () => { installPrompt = null; });
+
+const step = (ico, style, text) => `<div class="step"><span class="bubble" style="${style}">${icon(ico, { size: 20 })}</span><span>${text}</span></div>`;
+
+function installSteps() {
+  const last = step('check', '--c:#2E8B57', 'Ouvre <b>À tester</b> depuis son icône');
+  const accent = '--c:var(--accent-strong);--ci:var(--on-accent)';
+  if (IS_IOS) {
+    return step('share', '--c:#3A7BD5', 'Touche <b>Partager</b> dans la barre de Safari')
+      + step('square-plus', accent, 'Choisis <b>Sur l’écran d’accueil</b>') + last;
+  }
+  return step('ellipsis-vertical', '--c:#3A7BD5', 'Ouvre le menu du navigateur')
+    + step('square-plus', accent, 'Choisis <b>Ajouter à l’écran d’accueil</b>, puis <b>Installer</b>') + last;
+}
+
 function openInstall() {
-  openSheet({
+  const s = openSheet({
     title: 'Installer À tester',
     body: `
       <div class="app-mark">${icon('check', { size: 40, stroke: 3 })}</div>
       <p class="hint" style="text-align:center;margin-bottom:14px">Ajoute l’app à ton écran d’accueil : elle s’ouvrira en plein écran, même hors ligne.</p>
-      <div class="steps">
-        <div class="step"><span class="bubble" style="--c:#3A7BD5">${icon('share', { size: 20 })}</span><span>Touche <b>Partager</b> dans la barre de Safari</span></div>
-        <div class="step"><span class="bubble" style="--c:var(--accent-strong);--ci:var(--on-accent)">${icon('square-plus', { size: 20 })}</span><span>Choisis <b>Sur l’écran d’accueil</b></span></div>
-        <div class="step"><span class="bubble" style="--c:#2E8B57">${icon('check', { size: 20 })}</span><span>Ouvre <b>À tester</b> depuis son icône</span></div>
-      </div>`,
-    foot: '<button type="button" class="btn btn-primary block" data-close>J’ai compris</button>'
+      ${installPrompt ? '' : `<div class="steps">${installSteps()}</div>`}`,
+    foot: installPrompt
+      ? `<button type="button" class="btn btn-primary block" data-install>${icon('download', { size: 20 })}Installer</button>`
+      : '<button type="button" class="btn btn-primary block" data-close>J’ai compris</button>'
   });
+  s.foot.querySelector('[data-install]')?.addEventListener('click', async () => {
+    const p = installPrompt;
+    installPrompt = null; // la fenêtre du navigateur ne s'ouvre qu'une fois
+    s.close('ok');
+    try { await p.prompt(); } catch { openInstall(); }
+  });
+}
+
+/* Une fois l'app affichée : sur iPhone, ou dès que le navigateur le permet. */
+let ready = false;
+function offerInstall() {
+  if (!ready || isStandalone() || lsGet('installShown') || !(IS_IOS || installPrompt)) return;
+  setTimeout(() => {
+    if (openSheets() || lsGet('installShown')) return;
+    lsSet('installShown', true);
+    openInstall();
+  }, 1800);
 }
 
 /* ════════ Démarrage ════════ */
@@ -326,9 +365,12 @@ function wire() {
     img.replaceWith(ph);
   }, true);
 
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && openSheets()) closeTopSheet('escape');
-  });
+  // Avec CloseWatcher, chaque panneau écoute déjà Échap et le retour Android.
+  if (!HAS_CLOSE_WATCHER) {
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && openSheets()) closeTopSheet('escape');
+    });
+  }
 
   // Pas de zoom accidentel de la page (le pincement de la carte reste actif).
   document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
@@ -375,13 +417,8 @@ async function startApp(user) {
   silentPosition();
   offerLegacyImport();
 
-  if (IS_IOS && !isStandalone() && !lsGet('installShown')) {
-    setTimeout(() => {
-      if (openSheets()) return;
-      lsSet('installShown', true);
-      openInstall();
-    }, 1800);
-  }
+  ready = true;
+  offerInstall();
 }
 
 let started = false;

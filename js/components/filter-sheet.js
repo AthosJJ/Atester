@@ -41,7 +41,7 @@ export function openFilterSheet(tab, getCtx) {
   const body = [
     section('Trier par', `<div class="chips-wrap">${sorts.map((s) => chip('sort', s.key, s.label, { count: false })).join('')}</div>`),
     persons.length
-      ? section('Personne', `<div class="chips-wrap">${persons.map((o) => personChip(o.person, { count: 0, attrs: `data-k="persons" data-v="${o.value}"` })).join('')}</div>`)
+      ? section('Personne', `<div class="chips-wrap">${persons.map((o) => personChip(o.person, { count: 0, attrs: `data-k="persons" data-v="${esc(o.value)}"` })).join('')}</div>`)
       : '',
     section(cat === 'podcast' ? 'Thème' : 'Sous-catégorie', `<div class="chips-wrap">${subcats(cat)
       .map((s) => chip('subcats', s.key, s.label, { color: s.color, lead: subBubble(s, 28, 15) })).join('')}</div>`),

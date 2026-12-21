@@ -50,14 +50,14 @@ export function listMeta(tab, count, extra = '') {
   </div>`;
 }
 
-export function createHeader(section, { tab, title, segment, getCtx }) {
+export function createHeader(section, { tab, title, titleEm = 5, segment, getCtx }) {
   const cat = CAT_OF[tab];
   const wrap = section.querySelector('.vwrap');
   const head = document.createElement('div');
   head.className = 'vhead';
   head.innerHTML = `
     <div class="title-row">
-      <h1 class="large-title">${esc(title)}</h1>
+      <h1 class="large-title" style="--em:${titleEm}">${esc(title)}</h1>
       <div class="head-actions">
         <button type="button" class="rbtn" data-act="search" aria-label="Rechercher">${icon('search')}</button>
         <button type="button" class="rbtn" data-act="filters" aria-label="Filtres">${icon('sliders-horizontal')}<span class="badge" hidden></span></button>

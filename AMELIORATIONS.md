@@ -163,3 +163,17 @@ Chacun se connecte avec son e-mail et un mot de passe et retrouve ses propres do
 - **« Installer » ne faisait rien dans Chrome sur Android.** Le manifeste déclarait `"id": "./"`. Or l'identifiant d'une app se résout par rapport à la racine du domaine, pas au dossier : la version publiée (`/Atester/`) et la bêta (`/atester-beta/`) avaient donc la même identité, `https://athosjj.github.io/`. Chrome reconnaît une app installée à cette identité et confondait les deux. Sans `id`, l'identité est l'adresse de départ : `/Atester/` et `/atester-beta/` sont désormais deux apps distinctes (vérifié avec le contrôle d'installabilité de Chrome).
 - Une app déjà installée sur Android sous l'ancienne identité ne suit pas : la désinstaller, puis réinstaller depuis Chrome. Sur iPhone, rien ne change pour une app déjà sur l'écran d'accueil.
 - Ne pas remettre d'`id` dans le manifeste (sinon chaque dépôt devrait avoir le sien) et ne plus changer `start_url`, qui sert maintenant d'identité.
+
+## 17. Version 2.0.5 : audit du code
+
+Bugs reproduits puis corrigés, vérifiés sur les profils iPhone, Pixel, Galaxy et Xiaomi, en clair et en sombre.
+
+- **Affiches des films (Android et iPhone)** : la vignette et la ligne « année · personne » étaient des `<span>` restés en ligne. L'affiche dépassait de son cadre et passait sur le texte, sans coins arrondis. Elles sont maintenant en bloc, au format 2:3 exact, et les vignettes d'une même ligne sont alignées en haut.
+- **Fiche d'un film** : l'ombre sous l'affiche n'est plus coupée ; mettre en favori ne rejoue plus l'animation de l'affiche ; « Lire la suite » apparaît dès que le synopsis est réellement coupé (l'ancienne limite de 220 caractères ratait des textes sur les écrans étroits).
+- **Retour sur Android** : le bouton ou le geste Retour ferme le panneau ouvert au lieu de quitter la fiche et de perdre la saisie (`CloseWatcher`, qui prend aussi la touche Échap).
+- **Installation sur Android** : l'app affichait les consignes de Safari. Elle ouvre maintenant la fenêtre d'installation de Chrome depuis son propre bouton, ou donne les étapes du menu si le navigateur n'en a pas.
+- **Ajout** : un prénom tapé mais pas validé n'est plus perdu à l'enregistrement ; « Je suis devant » ne pose plus une position sur un film si on change de catégorie pendant la recherche ; un deuxième film choisi à la suite reçoit bien ses genres et plateformes ; plus d'erreur quand la fiche est supprimée ailleurs pendant le chargement ; un double appui sur « Voir des exemples » ne les charge plus deux fois.
+- **Modifier un avis** : ni confettis ni « Testé » quand la fiche l'était déjà.
+- **Titres** : « Films & séries » n'est plus coupé sur les écrans de 360 px et moins.
+- **Partage d'un lieu** : le lien montre le lieu sur la carte (Plans depuis un iPhone, Google Maps ailleurs) au lieu d'un itinéraire Plans.
+- **Fichier de sauvegarde piégé** : une couleur, une image ou un identifiant fabriqué pouvait exécuter du code à l'affichage. Identifiants, couleurs, libellés et adresses d'images sont maintenant contrôlés à la lecture comme à l'import. C'est aussi un prérequis avant d'afficher ce qu'envoie un autre compte.

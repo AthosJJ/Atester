@@ -11,13 +11,13 @@ import { openDoneSheet, markTodo, markDropped, toggleFav, deleteWithUndo } from 
 import { getReco, updateReco } from '../store/recommendations.js';
 import { personsOf } from '../store/persons.js';
 import { subcat } from '../store/settings.js';
-import { loadLeaflet, attachBaseLayer, pinIcon, directionsUrl } from '../services/map.js';
+import { loadLeaflet, attachBaseLayer, pinIcon, placeUrl } from '../services/map.js';
 import { directionsButton } from '../components/directions.js';
-import { fetchDetails, hasUsableKey, unavailableMessage } from '../services/tmdb.js';
+import { fetchDetails, ensureKey, unavailableMessage } from '../services/tmdb.js';
 import { errorMessage } from '../services/http.js';
 import { openEdit } from './add.js';
 import { STATUS, CATEGORIES, MAP_MAX_ZOOM } from '../config.js';
-import { esc, relDate, shortDate, daysAgo, safeUrl, hostOf, copyText, IS_IOS } from '../utils.js';
+import { esc, cssUrl, relDate, shortDate, daysAgo, safeUrl, hostOf, copyText, IS_IOS } from '../utils.js';
 import { back } from '../router.js';
 
 let section, navbar, heroEl, bodyEl, bar;
@@ -38,19 +38,19 @@ function heroHtml(r, sub) {
   const d = r.details;
   if (r.category === 'place') {
     if (d.lat != null) return '<div class="hero-map"><div class="map" aria-label="Mini-carte"></div></div>';
-    return `<div class="hero hero-tint">
-      <div class="hero-bg tint" style="background:linear-gradient(160deg, color-mix(in srgb, ${sub.color} 30%, var(--bg)), var(--bg))"></div>
+    return `<div class="hero">
+      <div class="hero-back"><div class="hero-bg tint" style="background:linear-gradient(160deg, color-mix(in srgb, ${sub.color} 30%, var(--bg)), var(--bg))"></div></div>
       <div class="hero-visual">${subBubble(sub, 104, 46).replace('class="bubble"', 'class="bubble hero-bubble"')}</div>
     </div>`;
   }
   const src = imageOf(r, 'w500');
   const bg = src
-    ? `<div class="hero-bg" style="background-image:url('${esc(src)}')"></div>`
+    ? `<div class="hero-bg" style="background-image:${esc(cssUrl(src))}"></div>`
     : `<div class="hero-bg tint" style="background:linear-gradient(160deg, color-mix(in srgb, ${sub.color} 34%, var(--bg)), var(--bg))"></div>`;
   const visual = r.category === 'screen'
     ? `<div class="hero-poster">${src ? img(src, r) : placeholder(r, { withIcon: true, iconSize: 30 })}</div>`
     : `<div class="hero-poster hero-art">${src ? img(src, r) : placeholder(r, { withIcon: true, iconSize: 34 })}</div>`;
-  return `<div class="hero">${bg}<div class="hero-visual">${visual}</div></div>`;
+  return `<div class="hero"><div class="hero-back">${bg}</div><div class="hero-visual">${visual}</div></div>`;
 }
 
 async function initMiniMap(r) {
@@ -113,7 +113,7 @@ function infoBlock(r) {
         <p class="credit">Plateformes : JustWatch · Données : TMDB</p>` : ''}
       ${d.overview ? `<h3 class="block-title" style="margin-top:16px">Synopsis</h3>
         <p class="synopsis${synopsisOpen ? '' : ' clamp'}">${esc(d.overview)}</p>
-        ${d.overview.length > 220 && !synopsisOpen ? '<button type="button" class="text-btn" data-act="more-synopsis">Lire la suite</button>' : ''}` : ''}
+        <button type="button" class="text-btn" data-act="more-synopsis" hidden>Lire la suite</button>` : ''}
     </section>`;
   }
   return `<section class="dblock">
@@ -139,7 +139,8 @@ function render() {
   const sub = subcat(r.category, r.subcategory);
   const S = STATUS[r.category];
   const persons = personsOf(r);
-  const sig = [r.id, r.category, r.details.lat, r.details.lng, r.details.posterPath, r.details.artworkUrl, r.subcategory, r.favorite].join('|');
+  // Le visuel n'est refait que s'il change : l'étoile ne compte que pour l'épingle d'un lieu.
+  const sig = [r.id, r.category, r.details.lat, r.details.lng, r.details.posterPath, r.details.artworkUrl, r.subcategory, r.category === 'place' && r.favorite].join('|');
   if (sig !== heroSig) {
     heroSig = sig;
     destroyMiniMap();
@@ -187,6 +188,10 @@ function render() {
 
     <p class="credit" style="text-align:center">Ajouté ${esc(relDate(r.createdAt))}${r.updatedAt !== r.createdAt ? ` · modifié ${esc(relDate(r.updatedAt))}` : ''}</p>`;
 
+  // « Lire la suite » seulement si le texte est vraiment coupé à cette largeur.
+  const syn = bodyEl.querySelector('.synopsis.clamp');
+  if (syn) bodyEl.querySelector('[data-act="more-synopsis"]').hidden = syn.scrollHeight <= syn.clientHeight + 1;
+
   const starsEl = bodyEl.querySelector('.stars');
   if (starsEl) bindStarInput(starsEl, { value: r.rating || 0, onChange: (v) => updateReco(r.id, { rating: v || null }) });
 
@@ -199,14 +204,16 @@ function render() {
 }
 
 async function refreshPlatforms(r, btn) {
-  if (!hasUsableKey()) { toast(unavailableMessage(), { icon: 'info' }); return; }
   btn?.classList.add('busy');
   try {
+    if (!(await ensureKey())) { toast(unavailableMessage(), { icon: 'info' }); return; }
     const d = await fetchDetails(r.details.tmdbType, r.details.tmdbId);
     await updateReco(r.id, { details: { platforms: d.platforms, seasons: d.seasons, genres: d.genres.length ? d.genres : r.details.genres, overview: r.details.overview || d.overview, posterPath: r.details.posterPath || d.posterPath } });
     toast(d.platforms.length ? `Disponible sur ${d.platforms.join(', ')}` : 'Aucune plateforme par abonnement en France', { icon: 'tv' });
   } catch (err) {
     toast(errorMessage(err), { icon: 'wifi-off' });
+  } finally {
+    btn?.classList.remove('busy');
   }
 }
 
@@ -219,7 +226,7 @@ async function share(r) {
   if (r.category === 'podcast' && d.author) lines.push(`Podcast · ${d.author}`);
   if (r.theirNote) lines.push(`« ${r.theirNote} »`);
   if (persons.length) lines.push(`Conseillé par ${persons.join(', ')}`);
-  const url = r.link ? safeUrl(r.link) : (r.category === 'podcast' && d.appleUrl ? d.appleUrl : (r.category === 'place' ? directionsUrl(r) : ''));
+  const url = r.link ? safeUrl(r.link) : (r.category === 'podcast' && d.appleUrl ? d.appleUrl : (r.category === 'place' ? placeUrl(r) : ''));
   const text = lines.join('\n');
   try {
     if (navigator.share) { await navigator.share({ title: r.title, text, ...(url ? { url } : {}) }); return; }

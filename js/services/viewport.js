@@ -68,7 +68,7 @@ export function syncViewport() {
   setVar('--kb', `${keyboard ? kb : 0}px`);
   setVar('--vvh', `${Math.round(vv.height)}px`);
   let shift = 0;
-  if (!keyboard && vv.scale < 1.05) {
+  if (IS_IOS && !keyboard && vv.scale < 1.05) { // ailleurs, la barre d'adresse fausserait la mesure
     const layoutBottom = bottomProbe.offsetTop;
     const gap = Math.round(visualBottom - layoutBottom);
     shift = Math.max(gap > 1 ? gap : 0, launchGap(layoutBottom));

@@ -56,7 +56,13 @@ export function hasDemo() {
   return ids.size > 0 && allRecos().some((r) => ids.has(r.id));
 }
 
-export async function loadDemo() {
+let loading = null; // un double appui ne charge pas les exemples deux fois
+export function loadDemo() {
+  loading ||= addDemo().finally(() => { loading = null; });
+  return loading;
+}
+
+async function addDemo() {
   await ensureMe();
   const created = [];
   const people = new Map([['Moi', me()]]);

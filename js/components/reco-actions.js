@@ -23,12 +23,13 @@ export function openDoneSheet(id, { onDone = null } = {}) {
   const S = STATUS[reco.category];
   const sub = subcat(reco.category, reco.subcategory);
   const snapshot = { ...reco };
+  const editing = reco.status === 'done'; // déjà testé : on modifie seulement l'avis
   const s = openSheet({
-    label: S.mark,
+    label: editing ? 'Modifier mon avis' : S.mark,
     body: `
       <div class="done-hero">
-        <div class="check-disc" style="--c:${sub.color};--ci:${inkOn(sub.color)}">${icon('check', { size: 40, stroke: 3 })}</div>
-        <h3>${esc(S.cheer)}</h3>
+        <div class="check-disc" style="--c:${sub.color};--ci:${inkOn(sub.color)}">${icon(editing ? 'star' : 'check', { size: editing ? 34 : 40, stroke: editing ? 2.4 : 3 })}</div>
+        <h3>${esc(editing ? 'Mon avis' : S.cheer)}</h3>
         <p>${esc(reco.title)}</p>
       </div>
       <div class="field" style="text-align:center">
@@ -47,9 +48,9 @@ export function openDoneSheet(id, { onDone = null } = {}) {
     const review = s.body.querySelector('textarea').value.trim();
     await setStatus(id, 'done', { rating: stars.get() || null, myReview: review });
     haptic();
-    celebrate(r.left + r.width / 2, r.top, [sub.color, '#F2A33A', '#2E8B57', '#E8846A']);
+    if (!editing) celebrate(r.left + r.width / 2, r.top, [sub.color, '#F2A33A', '#2E8B57', '#E8846A']);
     s.close('ok');
-    toast(`${S.done} : ${reco.title}`, { icon: 'check', tone: 'ok', action: undoWith(snapshot) });
+    toast(editing ? 'Avis enregistré' : `${S.done} : ${reco.title}`, { icon: 'check', tone: 'ok', action: undoWith(snapshot) });
     onDone?.();
   });
   return s;

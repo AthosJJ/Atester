@@ -2,6 +2,7 @@
    « Je suis devant »), jamais au lancement. Si l'autorisation est déjà
    accordée, la position est relue en silence pour afficher les distances. */
 import { emit } from '../store/events.js';
+import { IS_IOS } from '../utils.js';
 
 let last = null;
 
@@ -36,7 +37,11 @@ export async function silentPosition() {
 }
 
 export function geoErrorMessage(err) {
-  if (err && err.code === 1) return 'Localisation refusée : autorise-la dans Réglages › Confidentialité › Service de localisation.';
+  if (err && err.code === 1) {
+    return IS_IOS
+      ? 'Localisation refusée : autorise-la dans Réglages › Confidentialité › Service de localisation.'
+      : 'Localisation refusée : autorise-la pour À tester dans les réglages du téléphone.';
+  }
   if (err && err.code === 3) return 'Position trop longue à obtenir, réessaie.';
   return 'Position indisponible pour le moment.';
 }

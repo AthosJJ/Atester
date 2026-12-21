@@ -201,8 +201,8 @@ function openPreview(id, { silent = false } = {}) {
       </div>
       <div class="preview-actions">
         ${directionsButton(r, { cls: 'btn btn-soft' })}
-        <button type="button" class="btn btn-primary" data-open="${r.id}">Voir la fiche</button>
-        ${r.status === 'todo' ? `<button type="button" class="rbtn accent" data-act="preview-done" data-id="${r.id}" aria-label="${esc(S.mark)}">${icon('check', { stroke: 2.6 })}</button>` : ''}
+        <button type="button" class="btn btn-primary" data-open="${esc(r.id)}">Voir la fiche</button>
+        ${r.status === 'todo' ? `<button type="button" class="rbtn accent" data-act="preview-done" data-id="${esc(r.id)}" aria-label="${esc(S.mark)}">${icon('check', { stroke: 2.6 })}</button>` : ''}
       </div>
     </div>`;
   previewEl.classList.add('open');

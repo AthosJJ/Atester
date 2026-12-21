@@ -4,7 +4,7 @@
    WebGL, ou si OpenFreeMap ne répond pas, on se replie sur les tuiles
    OpenStreetMap. Le fond suit le thème et le style choisi ; le service worker
    garde les tuiles déjà vues pour le hors-ligne. */
-import { loadScript, loadCss, inkOn, reducedMotion } from '../utils.js';
+import { loadScript, loadCss, inkOn, reducedMotion, IS_IOS } from '../utils.js';
 import { icon } from '../components/icons.js';
 import { MAP_STYLES, MAP_ATTRIBUTION, OSM_TILES, OSM_ATTRIBUTION, MAP_MAX_ZOOM } from '../config.js';
 import { getPref } from '../store/settings.js';
@@ -314,6 +314,15 @@ export function clusterIcon(L, cluster) {
 
 export function userIcon(L) {
   return L.divIcon({ className: 'me-pin', html: '<span class="me-halo"></span><span class="me-dot"></span>', iconSize: [24, 24], iconAnchor: [12, 12] });
+}
+
+/* Lien partagé : le lieu sur une carte (Plans depuis un iPhone, Google Maps sinon). */
+export function placeUrl(reco) {
+  const d = reco.details || {};
+  const where = [reco.title, d.address, d.city].filter(Boolean).join(', ');
+  const point = d.lat != null && d.lng != null ? `${d.lat},${d.lng}` : '';
+  if (IS_IOS) return `https://maps.apple.com/?q=${encodeURIComponent(point ? reco.title : where)}${point ? `&ll=${point}` : ''}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(point || where)}`;
 }
 
 /* Itinéraire : Plans (Apple), Google Maps ou Waze. Liens universels : l'app

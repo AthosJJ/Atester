@@ -81,6 +81,9 @@ export function safeUrl(url) {
   return 'https://' + u.replace(/^\/+/, '');
 }
 
+/* Adresse d'image dans un attribut style : aucun guillemet ni parenthèse ne passe. */
+export const cssUrl = (url) => `url("${String(url).replace(/["'()\\\s]/g, encodeURIComponent).replace(/['()]/g, (c) => '%' + c.charCodeAt(0).toString(16))}")`;
+
 export function hostOf(url) {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
 }
@@ -130,6 +133,10 @@ export function relDate(iso) {
 }
 
 /* ——— Couleurs ——— */
+
+/* Couleur venue d'un fichier importé ou d'un autre compte : #rrggbb, ou la
+   couleur de repli. Elle finit dans un attribut style. */
+export const safeColor = (c, fallback = '#8A8F98') => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : fallback);
 
 export function hexToRgb(hex) {
   let h = String(hex || '').replace('#', '');
@@ -220,6 +227,8 @@ export const isStandalone = () =>
 
 export const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent)
   || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+export const IS_ANDROID = /Android/.test(navigator.userAgent);
 
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
