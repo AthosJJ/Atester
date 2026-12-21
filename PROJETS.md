@@ -184,13 +184,17 @@ match /apps/atester {
 
 À faire avant le projet 1, utile même sans store.
 
-- Page Confidentialité, conditions d'utilisation et mentions légales, accessibles depuis la connexion et les Réglages, avec une adresse de contact (exception à prévoir dans `sw.js`, qui répond `index.html` à toute navigation).
+- Page Confidentialité (elle doit nommer le responsable des données), conditions d'utilisation et mentions légales, accessibles depuis la connexion et les Réglages, avec une adresse de contact (exception à prévoir dans `sw.js`, qui répond `index.html` à toute navigation).
 - Suppression dans l'app, avec le mot de passe : les données d'À tester seulement, ou le compte entier (partagé avec Lecture).
-- Âge minimum confirmé à l'inscription, mot de passe plus solide.
-- À trancher : adresse de contact, nom affiché, âge minimum (15 ans proposé).
+- Âge minimum confirmé à l'inscription, mot de passe plus solide (8 caractères de trois sortes au moins).
+- Badge officiel d'Apple à côté des pochettes de podcasts.
+- Hors code : registre des traitements (modèle simple de la CNIL), comptes inactifs depuis deux ans (prévenir, puis supprimer), fuite de données à signaler sous 72 heures.
+- À trancher : nom et adresse de contact, âge minimum (15 ans proposé).
 
 ## 3. Avant une publication sur les stores
 
 - Nom de domaine propre (la vérification Android se fait à la racine du domaine), emballage Android (Trusted Web Activity), puis iPhone.
+- Google Play : 12 testeurs pendant 14 jours, formulaire Sécurité des données, lien web de suppression du compte, catégorie « Style de vie » plutôt que « Social ».
+- App Store : l'app doit apporter plus que le site (notifications, partage, widget), sinon refus probable ; compte de démonstration.
 - Remplacer le serveur public de Photon, réservé aux recherches très occasionnelles.
 - Synchronisation par différences : aujourd'hui chaque ouverture relit toutes les fiches (forfait gratuit : 50 000 lectures par jour, Lecture comprise).
