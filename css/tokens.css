@@ -29,8 +29,8 @@
   --card-2: #FAFAFC;
   --ink: #221A14;
   --ink-2: #4A4038;
-  --muted: #6F675E;
-  --faint: #A69C92;
+  --muted: #6B635A;   /* 4,7:1 sur --bg-2, 5,9:1 sur --card : le plus pâle des textes */
+  --faint: #A69C92;   /* chevrons, poignées, textes d'exemple : jamais une information */
   --line: rgba(60, 60, 67, 0.12);
   --line-2: rgba(60, 60, 67, 0.18);
   --glass: rgba(250, 250, 252, 0.80);
@@ -55,11 +55,12 @@
   --warn: #E9A23B;
   --warn-soft: rgba(233, 162, 59, 0.20);
   --warn-ink: #875400;
-  --danger: #D64532;
+  --danger: #C93A28;
   --danger-soft: rgba(214, 69, 50, 0.12);
   --star: #F2A33A;
   --fav: #F2A33A;
   --info: #3A7BD5;
+  --toast-act: #FFB8A4;                    /* bouton d'un message, sur --ink */
 
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.05), 0 4px 14px rgba(0, 0, 0, 0.05);
   --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.07), 0 12px 30px rgba(0, 0, 0, 0.10);
@@ -111,8 +112,8 @@
     --accent-grad: linear-gradient(150deg, #FFFFFF 0%, #F2EBE3 55%, #DDD2C6 100%);
 
     --bg: #13110F;
-    --bg-2: #211D1A;
-    --bg-3: #2C2723;
+    --bg-2: #2D2824;
+    --bg-3: #3A342F;
     --card: #1E1B18;
     --card-2: #25211E;
     --ink: #F6F0EA;
@@ -135,6 +136,7 @@
     --danger: #FF6B57;
     --danger-soft: rgba(255, 107, 87, 0.14);
     --star: #F5B04C;
+    --toast-act: #8A3722;
 
     --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
     --shadow-chip: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -157,8 +159,8 @@
   --accent-grad: linear-gradient(150deg, #FFFFFF 0%, #F2EBE3 55%, #DDD2C6 100%);
 
   --bg: #13110F;
-  --bg-2: #211D1A;
-  --bg-3: #2C2723;
+  --bg-2: #2D2824;
+  --bg-3: #3A342F;
   --card: #1E1B18;
   --card-2: #25211E;
   --ink: #F6F0EA;
@@ -181,6 +183,7 @@
   --danger: #FF6B57;
   --danger-soft: rgba(255, 107, 87, 0.14);
   --star: #F5B04C;
+  --toast-act: #8A3722;
 
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-chip: 0 1px 2px rgba(0, 0, 0, 0.4);

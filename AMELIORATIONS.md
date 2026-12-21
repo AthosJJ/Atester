@@ -209,3 +209,12 @@ Demande : toucher une plateforme pour arriver sur le film, et ouvrir le site d'u
 - **Site des lieux éteint par défaut.** Les [règles de Nominatim](https://operations.osmfoundation.org/policies/nominatim/) réservent le service aux apps dont le responsable l'a choisi en connaissance de cause et peut le couper sans mise à jour. Il ne sert donc que si le document `config/osm` (champ `lookup`) existe dans Firestore ; le supprimer coupe le service au prochain lancement, y mettre une autre adresse en change. Sans lui, la fiche propose « Chercher le site web ».
 - Une demande par seconde au plus et par appareil, seulement à l'ouverture d'une fiche, résultat gardé 150 jours. Après un refus du service, plus aucune demande jusqu'au prochain lancement.
 - **Position** : la recherche de lieux ne s'en sert que pour classer les résultats. Elle part maintenant arrondie à un kilomètre environ, au lieu de dix mètres. « Je suis devant » garde la position précise, nécessaire pour trouver l'adresse.
+
+## 21. Version 2.2.2 : lisibilité
+
+Contraste mesuré sur chaque texte visible, dans les deux thèmes (seuil 4,5:1).
+
+- **Thème sombre** : les gris des boutons, étiquettes et cases se confondaient avec la carte (1,02:1). Ils sont éclaircis (1,18:1, comme en clair).
+- Bouton « Voir » du message « Ajouté » illisible en sombre (1,4:1) : corrigé.
+- Compteurs, crédits (JustWatch, TMDB, OpenStreetMap), « Pas pour moi » et « Pas encore d'avis écrit » étaient trop pâles : ils passent à la couleur des textes secondaires, elle-même un peu renforcée en clair.
+- `--faint` ne sert plus qu'aux chevrons, poignées et textes d'exemple, jamais à une information.
