@@ -177,3 +177,17 @@ Bugs reproduits puis corrigés, vérifiés sur les profils iPhone, Pixel, Galaxy
 - **Titres** : « Films & séries » n'est plus coupé sur les écrans de 360 px et moins.
 - **Partage d'un lieu** : le lien montre le lieu sur la carte (Plans depuis un iPhone, Google Maps ailleurs) au lieu d'un itinéraire Plans.
 - **Fichier de sauvegarde piégé** : une couleur, une image ou un identifiant fabriqué pouvait exécuter du code à l'affichage. Identifiants, couleurs, libellés et adresses d'images sont maintenant contrôlés à la lecture comme à l'import. C'est aussi un prérequis avant d'afficher ce qu'envoie un autre compte.
+
+## 18. Version 2.1.0 : les livres
+
+Demande : ajouter les livres à l'onglet Podcasts. Écart assumé avec SPEC.md §1, qui les laissait à l'app Lecture.
+
+- **Onglet « Livres & podcasts »** : la route reste `#/podcasts`, donc les liens et filtres enregistrés continuent de marcher. Rangée de puces « Tous, Livres, Podcasts », puis les genres du type choisi ; toucher à nouveau le type revient à tout. Les libellés suivent : « À lire / Lu », « À écouter / Écouté », « À découvrir / Découvert » quand les deux sont affichés.
+- **Catégorie `book`** : genres Roman, Polar, SF & fantasy, BD & manga, Essai, Biographie, Développement perso, Jeunesse, Autre, modifiables dans les Réglages. `details` : googleId, isbn, author, year, pages, coverUrl. `schemaVersion` reste à 1.
+- **Recherche Google Books** avec la clé `config/googlebooks` déjà utilisée par Lecture (quota commun). Éditions françaises puis couvertures d'abord, un seul résultat par titre et auteur, genre deviné. Sans clé, saisie libre.
+- **Doublons** : Google Books a une fiche par édition, deux éditions du même titre et du même auteur sont donc reconnues comme le même livre.
+- **Fiche** : couverture, auteur, année, pages, « Voir sur Google Books ». Pas de résumé, pour ne pas stocker de texte de Google.
+- **Bouton +** depuis cet onglet : le type affiché, sinon le dernier des deux utilisé.
+- **Brouillon** : il est retrouvé même si on a changé de catégorie avant de fermer le panneau.
+- **Barre du bas** : libellés longs sur deux lignes, lisibles dès 360 px.
+- **Appareil resté sur une version plus ancienne** : les livres y apparaissent dans Lieux jusqu'à la mise à jour, sans perte.

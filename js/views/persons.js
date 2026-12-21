@@ -4,7 +4,7 @@ import { icon } from '../components/icons.js';
 import { avatar } from '../components/person-avatar.js';
 import { emptyState } from './empty.js';
 import { allPersons, personStats } from '../store/persons.js';
-import { TEXT_DEBOUNCE } from '../config.js';
+import { TEXT_DEBOUNCE, CATEGORIES, CATEGORY_KEYS } from '../config.js';
 import { esc, norm, debounce, fmtNumber } from '../utils.js';
 import { go } from '../router.js';
 
@@ -12,9 +12,8 @@ let section, head, body, input, clearBtn, topbar;
 let q = '';
 
 function row(p, s, i) {
-  const counts = [['place', 'map-pin'], ['screen', 'clapperboard'], ['podcast', 'headphones']]
-    .filter(([k]) => s.byCat[k])
-    .map(([k, ico]) => `<span>${icon(ico, { size: 14, stroke: 2.2 })}${s.byCat[k]}</span>`).join('');
+  const counts = CATEGORY_KEYS.filter((k) => s.byCat[k])
+    .map((k) => `<span>${icon(CATEGORIES[k].icon, { size: 14, stroke: 2.2 })}${s.byCat[k]}</span>`).join('');
   const label = `${p.name}, ${s.total} recommandation${s.total > 1 ? 's' : ''}`;
   return `
     <div class="card-in" style="--d:${Math.min(i * 30, 300)}ms">
@@ -41,7 +40,7 @@ function render() {
     .sort((a, b) => b.s.total - a.s.total || a.p.name.localeCompare(b.p.name, 'fr'));
   const hasAny = allPersons().some((p) => !p.isMe) || allPersons().some((p) => p.isMe && personStats(p.id).total);
   head.querySelector('[data-act="psearch"]').hidden = !hasAny;
-  if (!hasAny) { body.innerHTML = emptyState(null); return; }
+  if (!hasAny) { body.innerHTML = emptyState(); return; }
   if (!people.length) {
     body.innerHTML = `<div class="empty"><h3>Personne ne s’appelle « ${esc(q)} »</h3><p>Vérifie l’orthographe, ou ajoute une recommandation avec ce prénom.</p></div>`;
     return;
@@ -61,7 +60,7 @@ export default {
       <div class="vwrap">
         <div class="vhead">
           <div class="title-row">
-            <h1 class="large-title">Personnes</h1>
+            <h1 class="large-title" style="--em:5.3">Personnes</h1>
             <div class="head-actions">
               <button type="button" class="rbtn" data-act="psearch" aria-label="Rechercher une personne">${icon('search')}</button>
               <button type="button" class="rbtn" data-act="settings" aria-label="Réglages">${icon('settings')}</button>

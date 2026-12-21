@@ -1,64 +1,16 @@
-/* Films et séries avec TMDB (API v3). La clé n'est ni dans le code ni dans
-   l'app : une fois la personne connectée, elle est lue dans le document
-   Firestore config/tmdb (champ apiKey, lisible par tout compte connecté,
-   jamais modifiable depuis l'app) et gardée en mémoire. Accepte une « clé
-   d'API » v3 ou un « jeton d'accès en lecture » v4. */
-import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js';
-import { db } from './firebase.js';
+/* Films et séries avec TMDB (API v3). La clé (config/tmdb, voir keys.js) peut
+   être une « clé d'API » v3 ou un « jeton d'accès en lecture » v4. */
 import { fetchJSON, ApiError } from './http.js';
-import { emit } from '../store/events.js';
+import { tmdbKey } from './keys.js';
 
 const API = 'https://api.themoviedb.org/3';
 export const IMG = 'https://image.tmdb.org/t/p/';
 
-let key = '';
-let status = null; // 'ok' | 'missing' | 'invalid' | null (pas encore lue)
-let loading = null;
-
-function setStatus(next) {
-  if (status === next) return;
-  status = next;
-  emit('meta', 'tmdb');
-}
-
-/* Lecture de config/tmdb ; sans réseau, elle sera retentée au retour en ligne. */
-export function loadKey() {
-  if (loading) return loading;
-  loading = getDoc(doc(db, 'config', 'tmdb'))
-    .then((snap) => {
-      key = snap.exists() ? String(snap.data().apiKey || '').trim() : '';
-      setStatus(key ? 'ok' : 'missing');
-    })
-    .catch((err) => {
-      console.warn('[tmdb] clé non lue', err?.code || err);
-    })
-    .finally(() => { loading = null; });
-  return loading;
-}
-
-window.addEventListener('online', () => { if (!key) loadKey(); });
-
-export const keyStatus = () => status;
-export const hasUsableKey = () => Boolean(key) && status === 'ok';
-
-/* Juste après la connexion, la clé peut être encore en route. */
-export async function ensureKey() {
-  if (status === null) await loadKey();
-  return hasUsableKey();
-}
-
-/* Message à afficher quand la recherche de films est indisponible. */
-export function unavailableMessage() {
-  if (status === 'invalid') return 'Recherche de films indisponible : clé TMDB refusée.';
-  if (status === 'missing') return 'Recherche de films pas encore disponible.';
-  return 'Recherche de films indisponible pour l’instant.';
-}
-
 const isBearer = (k) => k.startsWith('eyJ') && k.length > 60;
 
 async function call(path, params = {}, { signal } = {}) {
-  if (!key) throw new ApiError('auth');
-  const used = key;
+  const used = tmdbKey.value;
+  if (!used) throw new ApiError('auth');
   const qs = new URLSearchParams(params);
   const headers = { Accept: 'application/json' };
   if (isBearer(used)) headers.Authorization = `Bearer ${used}`;
@@ -66,7 +18,7 @@ async function call(path, params = {}, { signal } = {}) {
   try {
     return await fetchJSON(`${API}${path}?${qs}`, { signal, headers });
   } catch (err) {
-    if (err.kind === 'auth' && used === key) setStatus('invalid');
+    if (err.kind === 'auth') tmdbKey.refuse(used);
     throw err;
   }
 }

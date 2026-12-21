@@ -1,7 +1,7 @@
 /* Filtres, recherche et tri. Un état par onglet, encodé dans l'URL et gardé
    dans localStorage : il est propre à l'appareil.
    Les critères se combinent en ET entre eux, en OU à l'intérieur d'un critère. */
-import { CAT_OF, STATUS, STATUS_KEYS } from '../config.js';
+import { CATS_OF, CATEGORIES, MIXED, STATUS, STATUS_KEYS } from '../config.js';
 import { norm, lsGet, lsSet, distanceKm } from '../utils.js';
 import { emit } from './events.js';
 import { allRecos } from './recommendations.js';
@@ -14,8 +14,20 @@ export const CONTENT_TABS = ['lieux', 'ecrans', 'podcasts'];
 export const TAB_CRITERIA = {
   lieux: ['persons', 'subcats', 'statuses', 'cities', 'fav', 'minRating'],
   ecrans: ['persons', 'subcats', 'statuses', 'platforms', 'fav', 'minRating'],
-  podcasts: ['persons', 'subcats', 'statuses', 'fav', 'minRating']
+  podcasts: ['type', 'persons', 'subcats', 'statuses', 'fav', 'minRating']
 };
+
+/* « type » : la catégorie choisie dans un onglet qui en réunit plusieurs
+   (Livres & podcasts) ; vide pour tout voir. Les sous-catégories dépendent du
+   type : leurs clés peuvent être les mêmes d'une catégorie à l'autre. */
+export const hasTypes = (tab) => CATS_OF[tab].length > 1;
+export const catsShown = (tab, st = getFilters(tab)) => (st.type ? [st.type] : CATS_OF[tab]);
+
+/* Nom et statuts à employer pour ce que montre l'onglet. */
+export function labelsOf(tab, st = getFilters(tab)) {
+  const [cat, other] = catsShown(tab, st);
+  return other ? MIXED : { noun: CATEGORIES[cat].noun, status: STATUS[cat] };
+}
 
 /* Onglets où le statut a son contrôle segmenté (À voir / Vu / Tout). */
 export const hasStatusSegment = (tab) => tab === 'ecrans' || tab === 'podcasts';
@@ -23,7 +35,7 @@ export const STATUS_PRESETS = { todo: ['todo'], done: ['done'], all: [] };
 
 export function defaults(tab) {
   return {
-    q: '', persons: [], subcats: [], statuses: hasStatusSegment(tab) ? ['todo'] : [],
+    q: '', type: '', persons: [], subcats: [], statuses: hasStatusSegment(tab) ? ['todo'] : [],
     cities: [], platforms: [], fav: false, minRating: 0, sort: 'recent', view: 'carte', zone: false
   };
 }
@@ -33,10 +45,14 @@ const states = {};
 function sanitize(tab, raw = {}) {
   const d = defaults(tab);
   const arr = (v) => (Array.isArray(v) ? [...new Set(v.map(String).filter(Boolean))] : []);
+  const subs = arr(raw.subcats);
+  let type = hasTypes(tab) && CATS_OF[tab].includes(raw.type) ? raw.type : '';
+  if (hasTypes(tab) && !type && subs.length) type = 'podcast'; // filtre d'avant les livres (2.0)
   return {
     q: typeof raw.q === 'string' ? raw.q : d.q,
+    type,
     persons: arr(raw.persons),
-    subcats: arr(raw.subcats),
+    subcats: subs,
     statuses: Array.isArray(raw.statuses) ? arr(raw.statuses).filter((s) => STATUS_KEYS.includes(s)) : d.statuses,
     cities: arr(raw.cities),
     platforms: arr(raw.platforms),
@@ -86,13 +102,14 @@ export function toggleValue(tab, key, value) {
 /* ——— URL ——— */
 
 const LIST_PARAMS = { persons: 'p', subcats: 'sc', statuses: 'st', cities: 'v', platforms: 'pf' };
-const FILTER_PARAM_KEYS = ['q', 'p', 'sc', 'st', 'v', 'pf', 'fav', 'min', 'tri', 'vue', 'zone'];
+const FILTER_PARAM_KEYS = ['q', 't', 'p', 'sc', 'st', 'v', 'pf', 'fav', 'min', 'tri', 'vue', 'zone'];
 
 /* Les virgules séparent les valeurs ; chaque valeur est encodée à part. */
 export function toQuery(tab, st = getFilters(tab)) {
   const d = defaults(tab);
   const parts = [];
   if (tab === 'lieux') parts.push('vue=' + st.view);
+  if (st.type) parts.push('t=' + st.type);
   for (const [key, p] of Object.entries(LIST_PARAMS)) {
     if (key === 'statuses') {
       const same = st.statuses.length === d.statuses.length && st.statuses.every((s) => d.statuses.includes(s));
@@ -133,6 +150,7 @@ export function fromParams(tab, params, base = defaults(tab)) {
     if (key === 'statuses' && params[p] === 'all') { st.statuses = []; continue; }
     st[key] = params[p] ? params[p].split(',').map(dec).filter(Boolean) : [];
   }
+  if ('t' in params) st.type = params.t;
   if ('fav' in params) st.fav = params.fav === '1';
   if ('min' in params) st.minRating = parseInt(params.min, 10) || 0;
   if ('tri' in params) st.sort = params.tri;
@@ -157,6 +175,7 @@ export function haystack(r) {
 
 function test(r, st, key, ctx) {
   switch (key) {
+    case 'type': return !st.type || r.category === st.type;
     case 'persons': return !st.persons.length || r.personIds.some((id) => st.persons.includes(id));
     case 'subcats': return !st.subcats.length || st.subcats.includes(r.subcategory);
     case 'statuses': return !st.statuses.length || st.statuses.includes(r.status);
@@ -180,12 +199,12 @@ function test(r, st, key, ctx) {
 }
 
 const allKeys = (tab) => [...TAB_CRITERIA[tab], 'q', 'zone'];
+export const recosIn = (tab) => allRecos().filter((r) => CATS_OF[tab].includes(r.category));
 
 export function filterRecos(tab, st = getFilters(tab), ctx = {}) {
-  const cat = CAT_OF[tab];
   const c = { ...ctx, words: norm(st.q).split(' ').filter(Boolean) };
   const keys = allKeys(tab);
-  return allRecos().filter((r) => r.category === cat && keys.every((k) => test(r, st, k, c)));
+  return recosIn(tab).filter((r) => keys.every((k) => test(r, st, k, c)));
 }
 
 export function sortRecos(items, sort = 'recent', ctx = {}) {
@@ -208,6 +227,7 @@ export const results = (tab, st = getFilters(tab), ctx = {}) => sortRecos(filter
 
 function valuesOf(r, key) {
   switch (key) {
+    case 'type': return [r.category];
     case 'persons': return r.personIds;
     case 'subcats': return [r.subcategory];
     case 'statuses': return [r.status];
@@ -220,21 +240,20 @@ function valuesOf(r, key) {
 }
 
 export function facetCounts(tab, st, key, ctx = {}) {
-  const cat = CAT_OF[tab];
   const c = { ...ctx, words: norm(st.q).split(' ').filter(Boolean) };
-  const others = allKeys(tab).filter((k) => k !== key);
+  // Changer de type efface les sous-catégories : elles ne comptent pas ici.
+  const others = allKeys(tab).filter((k) => k !== key && !(key === 'type' && k === 'subcats'));
   const counts = new Map();
-  for (const r of allRecos()) {
-    if (r.category !== cat || !others.every((k) => test(r, st, k, c))) continue;
+  for (const r of recosIn(tab)) {
+    if (!others.every((k) => test(r, st, k, c))) continue;
     for (const v of valuesOf(r, key)) counts.set(v, (counts.get(v) || 0) + 1);
   }
   return counts;
 }
 
-/* Valeurs proposées, déduites des données de la catégorie. */
+/* Valeurs proposées, déduites des données de l'onglet. */
 export function optionsFor(tab, key) {
-  const cat = CAT_OF[tab];
-  const pool = allRecos().filter((r) => r.category === cat);
+  const pool = recosIn(tab);
   if (key === 'persons') {
     const n = new Map();
     for (const r of pool) for (const id of r.personIds) n.set(id, (n.get(id) || 0) + 1);
@@ -270,12 +289,12 @@ export function optionsFor(tab, key) {
 
 /* ——— Filtres actifs ——— */
 
-/* Le badge compte les critères qui restreignent les résultats ; le statut ne
-   compte pas quand il a son propre contrôle segmenté, déjà visible. */
+/* Le badge compte les critères qui restreignent les résultats, sauf ceux qui
+   ont leur propre commande déjà visible : le type et, segmenté, le statut. */
 export function activeCount(tab, st = getFilters(tab)) {
   let n = 0;
   for (const key of TAB_CRITERIA[tab]) {
-    if (key === 'statuses' && hasStatusSegment(tab) && segmentOf(st) !== null) continue;
+    if (key === 'type' || (key === 'statuses' && hasStatusSegment(tab) && segmentOf(st) !== null)) continue;
     if (key === 'fav') n += st.fav ? 1 : 0;
     else if (key === 'minRating') n += st.minRating ? 1 : 0;
     else n += st[key].length ? 1 : 0;
@@ -294,14 +313,13 @@ export function segmentOf(st) {
 
 /* Puces retirables sous l'en-tête (les sous-catégories ont déjà leur rangée). */
 export function activeChips(tab, st = getFilters(tab)) {
-  const cat = CAT_OF[tab];
   const chips = [];
   for (const id of st.persons) {
     const p = getPerson(id);
     chips.push({ key: 'persons', value: id, label: p ? p.name : 'Personne supprimée', person: p });
   }
   if (!hasStatusSegment(tab) || segmentOf(st) === null) {
-    for (const s of st.statuses) chips.push({ key: 'statuses', value: s, label: STATUS[cat][s] });
+    for (const s of st.statuses) chips.push({ key: 'statuses', value: s, label: labelsOf(tab, st).status[s] });
   }
   for (const c of st.cities) chips.push({ key: 'cities', value: c, label: c, icon: 'map-pin' });
   for (const p of st.platforms) chips.push({ key: 'platforms', value: p, label: p, icon: 'tv' });

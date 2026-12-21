@@ -1,4 +1,4 @@
-/* Barre d'onglets flottante : Lieux · Films & séries · [ + ] · Podcasts · Personnes.
+/* Barre d'onglets flottante : Lieux · Films & séries · [ + ] · Livres & podcasts · Personnes.
    Une bulle suit l'onglet actif avec un effet ressort. */
 import { TABS } from '../config.js';
 import { icon } from './icons.js';
@@ -8,7 +8,7 @@ let current = null;
 
 const tabHtml = (t) => `
   <a class="tab" href="#/${t.route}" data-tab="${t.route}" aria-label="${t.label}">
-    ${icon(t.icon, { size: 24 })}<span class="tab-label" aria-hidden="true">${t.label}</span>
+    ${icon(t.icon, { size: 24 })}<span class="tab-label" aria-hidden="true">${t.lines.join('<br>')}</span>
   </a>`;
 
 export function renderTabbar(el, { onAdd }) {

@@ -43,11 +43,7 @@ export async function setPref(key, value) {
 }
 
 /* ——— Sous-catégories ——— */
-const OTHER = {
-  place: { key: 'other', label: 'Autre', icon: 'map-pin', color: '#8A8F98' },
-  screen: { key: 'other', label: 'Autre', icon: 'clapperboard', color: '#8A8F98' },
-  podcast: { key: 'other', label: 'Autre', icon: 'headphones', color: '#8A8F98' }
-};
+const OTHER = Object.fromEntries(CATEGORY_KEYS.map((c) => [c, DEFAULT_SUBCATEGORIES[c].find((s) => s.key === 'other')]));
 
 /* Liste venue du compte ou d'un fichier : clés et libellés en texte, couleurs
    valides (elles finissent dans des attributs style). Une icône inconnue est

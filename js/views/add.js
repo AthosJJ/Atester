@@ -17,13 +17,15 @@ import {
   getPerson, allPersons, me, recentPersons, searchPersons, findByName, createPerson, personsOf
 } from '../store/persons.js';
 import { subcats, subcat, getPref, setPref } from '../store/settings.js';
-import { passesFilters } from '../store/filters.js';
+import { passesFilters, getFilters, setFilters } from '../store/filters.js';
 import { searchPlaces, reverseGeocode, guessPlaceSubcat } from '../services/photon.js';
-import { searchTitles, fetchDetails, hasUsableKey, ensureKey, keyStatus, unavailableMessage, posterUrl } from '../services/tmdb.js';
+import { searchTitles, fetchDetails, posterUrl } from '../services/tmdb.js';
 import { searchShows, searchEpisodes } from '../services/itunes.js';
 import { isAbort, errorMessage } from '../services/http.js';
 import { getPosition, lastPosition, geoErrorMessage } from '../services/geo.js';
 import { loadLeaflet, attachBaseLayer, pinIcon } from '../services/map.js';
+import { searchBooks } from '../services/books.js';
+import { tmdbKey, booksKey } from '../services/keys.js';
 import { CATEGORIES, CATEGORY_KEYS, TAB_OF, SEARCH_DEBOUNCE, DEFAULT_MAP_VIEW, MAP_MAX_ZOOM } from '../config.js';
 import { esc, norm, inkOn, debounce, localDateISO, safeUrl, colorFromName, lsGet, lsSet, haptic, reducedMotion } from '../utils.js';
 
@@ -41,13 +43,16 @@ let miniMap = null;
 const DRAFT_TTL = 30 * 60 * 1000;
 const POI_KEYS = ['amenity', 'shop', 'tourism', 'leisure', 'craft', 'historic', 'office'];
 
+/* Clé nécessaire à la recherche, pour les catégories qui en demandent une. */
+const keyOf = () => ({ screen: tmdbKey, book: booksKey })[f.category];
+
 const isPending = (id) => String(id).startsWith('new:');
 const pendingPerson = (name) => ({ id: 'new:' + name, name, color: colorFromName(name), isMe: false, pending: true });
 const personFor = (id) => (isPending(id) ? pendingPerson(id.slice(4)) : getPerson(id));
 
 function blankForm(category) {
   return {
-    mode: 'add', id: null, category,
+    mode: 'add', id: null, category, from: category, // catégorie à l'ouverture
     title: '', subcat: 'other', subGuessed: false, subTouched: false,
     personIds: [], theirNote: '', recommendedAt: localDateISO(), link: '',
     details: emptyDetails(category), picked: null, detailsPromise: null,
@@ -62,7 +67,7 @@ export function openAdd({ category = null, personId = null } = {}) {
   f = blankForm(cat);
   let restored = false;
   const draft = lsGet('draft');
-  const sameIntent = draft && draft.f && (!category || draft.f.category === category);
+  const sameIntent = draft && draft.f && (!category || [draft.f.category, draft.f.from].includes(category));
   if (!personId && sameIntent && Date.now() - draft.at < DRAFT_TTL && (draft.f.title || draft.f.personIds?.length)) {
     f = { ...blankForm(draft.f.category), ...draft.f, mode: 'add', id: null, detailsPromise: null };
     f.personIds = f.personIds.filter((id) => isPending(id) || getPerson(id));
@@ -134,7 +139,7 @@ function build({ restored = false, research = false, focus = null } = {}) {
 
       <div class="field">
         <span class="field-label"><span data-r="sub-label">Sous-catégorie</span>
-          <span class="guess" data-r="guess" hidden>${icon('sparkles', { size: 12 })}devinée</span></span>
+          <span class="guess" data-r="guess" hidden>${icon('sparkles', { size: 12 })}<span></span></span></span>
         <div class="sub-grid" data-r="subs"></div>
       </div>
 
@@ -202,8 +207,11 @@ function renderCategory() {
   const quoi = $b('[data-r="quoi"]');
   quoi.placeholder = CATEGORIES[f.category].placeholder;
   $b('[data-act="here"]').hidden = f.category !== 'place';
-  $b('[data-r="sub-label"]').textContent = f.category === 'podcast' ? 'Thème' : 'Sous-catégorie';
+  const { subs } = CATEGORIES[f.category];
+  $b('[data-r="sub-label"]').textContent = subs;
+  $b('[data-r="guess"] span').textContent = subs === 'Sous-catégorie' ? 'devinée' : 'deviné';
   renderNet();
+  keyOf()?.ensure().then(() => { if (sheet && !sheet.closed) renderNet(); });
   renderSubs();
   renderCatMore();
 }
@@ -212,7 +220,7 @@ function renderNet() {
   const el = $b('[data-r="net"]');
   if (!el) return;
   if (!navigator.onLine) el.textContent = 'hors ligne : saisie libre';
-  else if (f.category === 'screen' && keyStatus() !== null && !hasUsableKey()) el.textContent = 'recherche indisponible : saisie libre';
+  else if (keyOf() && keyOf().status !== null && !keyOf().usable) el.textContent = 'recherche indisponible : saisie libre';
   else el.textContent = '';
 }
 
@@ -273,6 +281,16 @@ function renderCatMore() {
     el.querySelector('[data-d="address"]').value = f.details.address || '';
     el.querySelector('[data-d="city"]').value = f.details.city || '';
     if (f.mode === 'edit' && f.moreOpen) initMiniMap();
+  } else if (f.category === 'book') {
+    el.innerHTML = `
+      <div class="field-row">
+        <label class="field"><span class="field-label">Auteur</span>
+          <input class="input" data-d="author" type="text" autocomplete="off" autocapitalize="words" placeholder="Prénom et nom"></label>
+        <label class="field" style="flex:.45"><span class="field-label">Année</span>
+          <input class="input" data-d="year" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="2024"></label>
+      </div>`;
+    el.querySelector('[data-d="author"]').value = f.details.author || '';
+    el.querySelector('[data-d="year"]').value = f.details.year || '';
   } else if (f.category === 'podcast') {
     el.innerHTML = `
       <div class="field">
@@ -379,6 +397,10 @@ function freeRow() {
     <span class="sug-main"><span class="sug-title">Ajouter « ${esc(t)} » sans recherche</span></span></button>`;
 }
 
+const coverThumb = (src) => `<span class="thumb poster">${src
+  ? `<img src="${esc(src)}" alt="" loading="lazy" data-ph-color="#A47148" data-ph-title="">`
+  : `<span class="ph" style="--c:#A47148">${icon('book-open', { size: 16 })}</span>`}</span>`;
+
 function suggestionRow(it, i) {
   if (f.category === 'place') {
     const sub = subcat('place', it.subcat || 'other');
@@ -394,6 +416,12 @@ function suggestionRow(it, i) {
       <span class="sug-main"><span class="sug-title">${esc(it.title)}</span>
       <span class="sug-sub">${esc([type, it.year].filter(Boolean).join(' · '))}${it.originalTitle && it.originalTitle !== it.title ? ` · ${esc(it.originalTitle)}` : ''}</span></span></button>`;
   }
+  if (f.category === 'book') {
+    return `<button type="button" class="sug" data-sug="${i}" role="option">
+      ${coverThumb(it.coverUrl)}
+      <span class="sug-main"><span class="sug-title">${esc(it.title)}</span>
+      <span class="sug-sub">${esc([it.author, it.year].filter(Boolean).join(' · ') || it.subtitle)}</span></span></button>`;
+  }
   return `<button type="button" class="sug" data-sug="${i}" role="option">
     <span class="thumb">${it.artworkUrl ? `<img src="${esc(it.artworkUrl)}" alt="" loading="lazy" data-ph-color="#9B5DE5" data-ph-title="">` : `<span class="ph" style="--c:#9B5DE5">${icon('headphones', { size: 16 })}</span>`}</span>
     <span class="sug-main"><span class="sug-title">${esc(it.showName)}</span><span class="sug-sub">${esc(it.author)}</span></span></button>`;
@@ -404,9 +432,10 @@ function renderSugg(items, { loading = false, error = null, noKey = false } = {}
   let html = '';
   if (loading) html += '<div class="sug info"><span class="sug-main"><span class="sk" style="width:70%;margin-bottom:6px;display:block"></span><span class="sk" style="width:45%;display:block"></span></span></div>';
   html += items.map(suggestionRow).join('');
-  if (noKey) html += `<div class="sug info">${icon('info', { size: 18 })}${esc(unavailableMessage())}</div>`;
+  if (noKey) html += `<div class="sug info">${icon('info', { size: 18 })}${esc(keyOf().message())}</div>`;
   if (error) html += `<div class="sug info">${icon(error.kind === 'offline' ? 'wifi-off' : 'cloud-off', { size: 18 })}${esc(errorMessage(error))}</div>`;
   if (!loading && !error && !noKey && !items.length) html += `<div class="sug info">${icon('search', { size: 18 })}Aucune suggestion</div>`;
+  if (items.length && f.category === 'book') html += '<div class="sug info src">Résultats : Google Books</div>';
   html += freeRow();
   showSugg(html);
 }
@@ -417,8 +446,8 @@ async function doSearch() {
   if (q.length < 3) { showSugg(''); $b('[data-r="spin"]').hidden = true; return; }
   if (!navigator.onLine) { renderSugg([], { error: { kind: 'offline' } }); return; }
   const token = ++searchSeq;
-  if (f.category === 'screen' && !hasUsableKey()) {
-    const ready = await ensureKey();
+  if (keyOf() && !keyOf().usable) {
+    const ready = await keyOf().ensure();
     if (token !== searchSeq || !sheet || sheet.closed) return;
     if (!ready) { renderSugg([], { noKey: true }); return; }
   }
@@ -433,6 +462,8 @@ async function doSearch() {
       items = await searchPlaces(q, { lat: pos?.lat, lng: pos?.lng, signal });
     } else if (f.category === 'screen') {
       items = await searchTitles(q, { signal });
+    } else if (f.category === 'book') {
+      items = await searchBooks(q, { signal });
     } else {
       items = await searchShows(q, { signal });
     }
@@ -440,7 +471,7 @@ async function doSearch() {
     renderSugg(items);
   } catch (err) {
     if (isAbort(err) || token !== searchSeq || !sheet || sheet.closed) return;
-    renderSugg([], { error: err, noKey: err.kind === 'auth' && f.category === 'screen' });
+    renderSugg([], { error: err, noKey: err.kind === 'auth' && Boolean(keyOf()) });
     renderNet();
   } finally {
     if (token === searchSeq && sheet && !sheet.closed) $b('[data-r="spin"]').hidden = true;
@@ -475,6 +506,11 @@ function pick(i) {
     };
     setSubcatGuess(it.subcat);
     loadTmdb();
+  } else if (f.category === 'book') {
+    f.title = it.title;
+    f.details = { ...emptyDetails('book'), googleId: it.googleId, isbn: it.isbn, author: it.author, year: it.year, pages: it.pages, coverUrl: it.coverUrl };
+    f.picked = { title: it.title, sub: [it.author, it.year].filter(Boolean).join(' · '), thumb: coverThumb(it.coverUrl) };
+    setSubcatGuess(it.subcat);
   } else {
     f.title = it.showName;
     f.details = { ...emptyDetails('podcast'), itunesId: it.itunesId, showName: it.showName, author: it.author, artworkUrl: it.artworkUrl, appleUrl: it.appleUrl, feedUrl: it.feedUrl, episodeTitle: f.details.episodeTitle || '' };
@@ -774,6 +810,9 @@ function finishAdd(id, message) {
   const r = getReco(id);
   closeAfterSave();
   const tab = TAB_OF[r.category];
+  // Un livre ajouté pendant qu'on regarde les podcasts : l'onglet passe aux livres.
+  const { type } = getFilters(tab);
+  if (type && type !== r.category) setFilters(tab, { type: r.category, subcats: [] });
   const hidden = !passesFilters(tab, r, { position: lastPosition() });
   addHooks.saved?.(r, { hidden });
   const text = message || (hidden ? 'Ajouté (masqué par tes filtres)' : 'Ajouté');
@@ -901,7 +940,7 @@ function bindEvents() {
     if (f.title.trim()) hideNeed('title');
     syncSave();
     if (f.title.trim().length >= 3) {
-      if (!navigator.onLine || (f.category === 'screen' && !hasUsableKey())) doSearch();
+      if (!navigator.onLine || (keyOf() && !keyOf().usable)) doSearch();
       else runSearch();
     } else {
       hideSugg();

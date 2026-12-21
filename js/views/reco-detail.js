@@ -3,7 +3,7 @@
    principale « Marquer comme testé » dans la zone du pouce. */
 import { icon } from '../components/icons.js';
 import { avatar } from '../components/person-avatar.js';
-import { subBubble, statusBadge, imageOf, img, placeholder } from '../components/reco-card.js';
+import { subBubble, statusBadge, imageOf, isPortrait, img, placeholder } from '../components/reco-card.js';
 import { starInput, bindStarInput } from '../components/rating.js';
 import { actionSheet } from '../components/bottom-sheet.js';
 import { toast } from '../components/toast.js';
@@ -13,7 +13,9 @@ import { personsOf } from '../store/persons.js';
 import { subcat } from '../store/settings.js';
 import { loadLeaflet, attachBaseLayer, pinIcon, placeUrl } from '../services/map.js';
 import { directionsButton } from '../components/directions.js';
-import { fetchDetails, ensureKey, unavailableMessage } from '../services/tmdb.js';
+import { fetchDetails } from '../services/tmdb.js';
+import { tmdbKey } from '../services/keys.js';
+import { bookPage } from '../services/books.js';
 import { errorMessage } from '../services/http.js';
 import { openEdit } from './add.js';
 import { STATUS, CATEGORIES, MAP_MAX_ZOOM } from '../config.js';
@@ -27,7 +29,7 @@ let miniMap = null;
 let synopsisOpen = false;
 
 const hasExternal = (r) => Boolean(
-  (r.category === 'place' && r.details.osmId) || (r.category === 'screen' && r.details.tmdbId) || (r.category === 'podcast' && r.details.itunesId)
+  (r.category === 'place' && r.details.osmId) || (r.category === 'screen' && r.details.tmdbId) || (r.category === 'book' && r.details.googleId) || (r.category === 'podcast' && r.details.itunesId)
 );
 
 function destroyMiniMap() {
@@ -47,7 +49,7 @@ function heroHtml(r, sub) {
   const bg = src
     ? `<div class="hero-bg" style="background-image:${esc(cssUrl(src))}"></div>`
     : `<div class="hero-bg tint" style="background:linear-gradient(160deg, color-mix(in srgb, ${sub.color} 34%, var(--bg)), var(--bg))"></div>`;
-  const visual = r.category === 'screen'
+  const visual = isPortrait(r.category)
     ? `<div class="hero-poster">${src ? img(src, r) : placeholder(r, { withIcon: true, iconSize: 30 })}</div>`
     : `<div class="hero-poster hero-art">${src ? img(src, r) : placeholder(r, { withIcon: true, iconSize: 34 })}</div>`;
   return `<div class="hero"><div class="hero-back">${bg}</div><div class="hero-visual">${visual}</div></div>`;
@@ -116,6 +118,17 @@ function infoBlock(r) {
         <button type="button" class="text-btn" data-act="more-synopsis" hidden>Lire la suite</button>` : ''}
     </section>`;
   }
+  if (r.category === 'book') {
+    const facts = [d.year ? ['Année', d.year] : null, d.pages ? ['Pages', d.pages] : null].filter(Boolean);
+    return `<section class="dblock">
+      <h2 class="block-title">${icon('book-open', { size: 16 })}Livre</h2>
+      ${d.author ? `<div class="info-row"><span class="grow"><span class="k">De</span><br><span class="v">${esc(d.author)}</span></span></div>` : ''}
+      ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<div><span class="k">${k}</span><b>${esc(v)}</b></div>`).join('')}</div>` : ''}
+      ${!d.author && !facts.length ? '<p class="muted">Pas d’autres infos pour l’instant.</p>' : ''}
+      ${d.googleId ? `<a class="btn btn-ghost sm block" style="margin-top:12px" href="${esc(bookPage(d.googleId))}" target="_blank" rel="noopener">${icon('external-link', { size: 17 })}Voir sur Google Books</a>
+        <p class="credit">Données : Google Books</p>` : ''}
+    </section>`;
+  }
   return `<section class="dblock">
     <h2 class="block-title">${icon('headphones', { size: 16 })}Émission</h2>
     ${d.showName && d.showName !== r.title ? `<div class="info-row"><span class="grow"><span class="k">Émission</span><br><span class="v">${esc(d.showName)}</span></span></div>` : ''}
@@ -140,7 +153,7 @@ function render() {
   const S = STATUS[r.category];
   const persons = personsOf(r);
   // Le visuel n'est refait que s'il change : l'étoile ne compte que pour l'épingle d'un lieu.
-  const sig = [r.id, r.category, r.details.lat, r.details.lng, r.details.posterPath, r.details.artworkUrl, r.subcategory, r.category === 'place' && r.favorite].join('|');
+  const sig = [r.id, r.category, r.details.lat, r.details.lng, r.details.posterPath, r.details.coverUrl, r.details.artworkUrl, r.subcategory, r.category === 'place' && r.favorite].join('|');
   if (sig !== heroSig) {
     heroSig = sig;
     destroyMiniMap();
@@ -206,7 +219,7 @@ function render() {
 async function refreshPlatforms(r, btn) {
   btn?.classList.add('busy');
   try {
-    if (!(await ensureKey())) { toast(unavailableMessage(), { icon: 'info' }); return; }
+    if (!(await tmdbKey.ensure())) { toast(tmdbKey.message(), { icon: 'info' }); return; }
     const d = await fetchDetails(r.details.tmdbType, r.details.tmdbId);
     await updateReco(r.id, { details: { platforms: d.platforms, seasons: d.seasons, genres: d.genres.length ? d.genres : r.details.genres, overview: r.details.overview || d.overview, posterPath: r.details.posterPath || d.posterPath } });
     toast(d.platforms.length ? `Disponible sur ${d.platforms.join(', ')}` : 'Aucune plateforme par abonnement en France', { icon: 'tv' });
@@ -223,10 +236,14 @@ async function share(r) {
   const lines = [r.title];
   if (r.category === 'place' && (d.address || d.city)) lines.push([d.address, d.city].filter(Boolean).join(', '));
   if (r.category === 'screen' && d.year) lines.push(`${subcat('screen', r.subcategory).label} · ${d.year}`);
+  if (r.category === 'book') lines.push(['Livre', d.author, d.year].filter(Boolean).join(' · '));
   if (r.category === 'podcast' && d.author) lines.push(`Podcast · ${d.author}`);
   if (r.theirNote) lines.push(`« ${r.theirNote} »`);
   if (persons.length) lines.push(`Conseillé par ${persons.join(', ')}`);
-  const url = r.link ? safeUrl(r.link) : (r.category === 'podcast' && d.appleUrl ? d.appleUrl : (r.category === 'place' ? placeUrl(r) : ''));
+  const url = r.link ? safeUrl(r.link)
+    : r.category === 'place' ? placeUrl(r)
+    : r.category === 'book' && d.googleId ? bookPage(d.googleId)
+    : r.category === 'podcast' ? d.appleUrl : '';
   const text = lines.join('\n');
   try {
     if (navigator.share) { await navigator.share({ title: r.title, text, ...(url ? { url } : {}) }); return; }

@@ -3,10 +3,11 @@
    (versionnés, pré-cachés), les tuiles et les styles de la carte
    (OpenFreeMap, repli OpenStreetMap) et les pochettes de podcasts, en cache
    limité. Jamais les requêtes Firebase (comptes, base de données) ni TMDB
-   (API et affiches), ni les autres API (Photon, iTunes) : toujours le réseau.
+   (API et affiches), ni les autres API (Photon, iTunes, Google Books) : toujours
+   le réseau.
    Publier une version = incrémenter CACHE_VERSION (et APP_VERSION dans js/config.js).
    Vérifier la liste : node tools/check-sw.mjs */
-const CACHE_VERSION = 'a-tester-v2.0.5';
+const CACHE_VERSION = 'a-tester-v2.1.0';
 const TILE_CACHE = 'a-tester-tiles-ofm'; // 1.2 : tuiles OpenFreeMap et OSM (l'ancien cache CARTO est purgé)
 const MAP_CACHE = 'a-tester-map';        // styles, polices et icônes de la carte
 const MAP_HOST = 'tiles.openfreemap.org';
@@ -40,11 +41,13 @@ const SHELL = [
   './js/store/settings.js',
   './js/services/account.js',
   './js/services/backup.js',
+  './js/services/books.js',
   './js/services/demo.js',
   './js/services/firebase.js',
   './js/services/geo.js',
   './js/services/http.js',
   './js/services/itunes.js',
+  './js/services/keys.js',
   './js/services/legacy.js',
   './js/services/map.js',
   './js/services/photo.js',

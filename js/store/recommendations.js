@@ -35,6 +35,7 @@ export const recosByPerson = (pid) => list.filter((r) => r.personIds.includes(pi
 export function emptyDetails(category) {
   if (category === 'place') return { address: '', city: '', lat: null, lng: null, osmId: null, source: null };
   if (category === 'screen') return { tmdbId: null, tmdbType: null, year: null, posterPath: null, genres: [], platforms: [], overview: '', seasons: null };
+  if (category === 'book') return { googleId: null, isbn: '', author: '', year: null, pages: null, coverUrl: '' };
   return { itunesId: null, showName: '', author: '', artworkUrl: '', episodeTitle: '', appleUrl: '', feedUrl: '' };
 }
 
@@ -59,6 +60,11 @@ export function normalizeReco(r) {
     details.genres = Array.isArray(details.genres) ? details.genres.map(str).filter(Boolean) : [];
     details.platforms = Array.isArray(details.platforms) ? details.platforms.map(str).filter(Boolean) : [];
     if (!/^\/[\w.-]+$/.test(details.posterPath || '')) details.posterPath = null;
+  }
+  if (category === 'book') {
+    details.googleId = /^[\w-]+$/.test(details.googleId || '') ? details.googleId : null;
+    details.pages = num(details.pages);
+    details.coverUrl = https(details.coverUrl);
   }
   if (category === 'podcast') {
     details.artworkUrl = https(details.artworkUrl);
@@ -225,11 +231,23 @@ export function externalKey(r) {
   const d = r.details || {};
   if (r.category === 'place' && d.osmId) return 'osm:' + d.osmId;
   if (r.category === 'screen' && d.tmdbId) return `tmdb:${d.tmdbType || ''}:${d.tmdbId}`;
+  if (r.category === 'book' && d.googleId) return 'gbooks:' + d.googleId;
   if (r.category === 'podcast' && d.itunesId) return 'itunes:' + d.itunesId;
   return null;
 }
 
-/* Même identifiant externe, ou même titre normalisé (dans la même ville pour un lieu). */
+/* Un auteur inconnu ne contredit rien ; sinon, un nom en commun suffit
+   (« Camus » et « Albert Camus »). */
+function sameAuthor(a, b) {
+  const words = (s) => norm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+  const x = words(a);
+  const y = words(b);
+  return !x.length || !y.length || x.some((w) => y.includes(w));
+}
+
+/* Même identifiant externe, ou même titre normalisé (dans la même ville pour
+   un lieu, du même auteur pour un livre). Un livre a une fiche Google Books par
+   édition : deux identifiants différents peuvent être le même livre. */
 export function findDuplicate(candidate, { excludeId = null, pool = list } = {}) {
   const ext = externalKey(candidate);
   const tk = titleKey(candidate.title);
@@ -239,10 +257,14 @@ export function findDuplicate(candidate, { excludeId = null, pool = list } = {})
     const rext = externalKey(r);
     if (ext && rext) {
       if (ext === rext) return r;
-      continue;
+      if (r.category !== 'book') continue;
     }
     if (!tk || titleKey(r.title) !== tk) continue;
-    if (candidate.category !== 'place') return r;
+    if (r.category === 'book') {
+      if (sameAuthor(candidate.details?.author, r.details?.author)) return r;
+      continue;
+    }
+    if (r.category !== 'place') return r;
     const rc = norm(r.details?.city);
     if (!city || !rc || city === rc) return r;
   }

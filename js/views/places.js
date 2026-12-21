@@ -52,8 +52,8 @@ function renderList() {
   const zone = bounds
     ? `<button type="button" class="zone-toggle" data-act="zone" aria-pressed="${st.zone}">${icon('map', { size: 14, stroke: 2.4 })}Zone de la carte</button>`
     : '';
-  if (!items.length) { listWrap.innerHTML = listMeta(TAB, 0, zone) + filteredEmpty(); return; }
-  listWrap.innerHTML = listMeta(TAB, items.length, zone) + swipeHint('place')
+  if (!items.length) { listWrap.innerHTML = listMeta(TAB, items, zone) + filteredEmpty(); return; }
+  listWrap.innerHTML = listMeta(TAB, items, zone) + swipeHint(STATUS.place.done)
     + `<div class="list">${items.map((r, i) => recoRow(r, { i, position: ctx.position, newId })).join('')}</div>`;
   newId = null;
 }

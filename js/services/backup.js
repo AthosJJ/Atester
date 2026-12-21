@@ -26,7 +26,7 @@ export function buildExport() {
       id, name, color, isMe: Boolean(isMe), createdAt, ...(photo ? { photo } : {})
     })),
     recommendations: allRecos(),
-    subcategories: { place: subcats('place'), screen: subcats('screen'), podcast: subcats('podcast') }
+    subcategories: Object.fromEntries(CATEGORY_KEYS.map((c) => [c, subcats(c)]))
   };
 }
 

@@ -5,11 +5,11 @@ import { startSync, pendingWipe, lastSyncError } from './store/cloud.js';
 import { allRecos, getReco } from './store/recommendations.js';
 import { me, ensureMe } from './store/persons.js';
 import { watchAuth, logout } from './services/account.js';
-import { loadKey } from './services/tmdb.js';
+import { tmdbKey } from './services/keys.js';
 import { legacySummary } from './services/legacy.js';
 import { showLogin, hideLogin } from './views/login.js';
 import {
-  CONTENT_TABS, hasFilterParams, fromParams, replaceFilters, toQuery, resetFilters
+  CONTENT_TABS, hasFilterParams, fromParams, replaceFilters, toQuery, resetFilters, catsShown
 } from './store/filters.js';
 import { initRouter, parseHash, go, back, replaceQuiet, TAB_ROUTES } from './router.js';
 import { renderTabbar, setActiveTab, showTabbar, setFabInvite } from './components/tabbar.js';
@@ -33,7 +33,7 @@ import personsView from './views/persons.js';
 import personDetailView from './views/person-detail.js';
 import recoDetailView from './views/reco-detail.js';
 import settingsView from './views/settings.js';
-import { CAT_OF, TAB_OF } from './config.js';
+import { CATS_OF, TAB_OF } from './config.js';
 import { $, esc, lsGet, lsSet, isStandalone, IS_IOS } from './utils.js';
 
 const VIEWS = {
@@ -148,8 +148,15 @@ function tabHash(tab) {
   return `#/${tab}${q ? '?' + q : ''}`;
 }
 
+/* Catégorie proposée par le bouton + : celle de l'onglet. Dans Livres &
+   podcasts, le type affiché, sinon la dernière des deux utilisée. */
 function currentCategory() {
-  return current ? (CAT_OF[current.name] || null) : null;
+  const cats = CATS_OF[current?.name];
+  if (!cats?.length) return null;
+  const shown = catsShown(current.name);
+  if (shown.length === 1) return shown[0];
+  const last = getPref('lastCategory');
+  return cats.includes(last) ? last : cats[0];
 }
 
 /* ════════ Service worker et mises à jour ════════ */
@@ -320,7 +327,7 @@ function wire() {
     replaceQuiet(tabHash(tab));
   });
   on('meta', (key) => {
-    if (['subcategories', 'tmdb', 'demo', 'prefs'].includes(key)) {
+    if (['subcategories', 'tmdb', 'googlebooks', 'demo', 'prefs'].includes(key)) {
       document.documentElement.classList.add('no-anim');
       current?.view.refresh?.({ source: 'meta' });
     }
@@ -413,7 +420,7 @@ async function startApp(user) {
   if (err) toast(err.message, { icon: 'cloud-off', duration: 6000 });
 
   registerSW();
-  loadKey();
+  tmdbKey.load();
   silentPosition();
   offerLegacyImport();
 

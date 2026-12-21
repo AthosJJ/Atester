@@ -1,7 +1,7 @@
 {
   "name": "À tester",
   "short_name": "À tester",
-  "description": "Les recommandations qu’on te fait (lieux, films, séries, podcasts), avec la personne qui te les a conseillées.",
+  "description": "Les recommandations qu’on te fait (lieux, films, séries, livres, podcasts), avec la personne qui te les a conseillées.",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "./",

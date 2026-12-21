@@ -1,15 +1,15 @@
 # À tester
 
-PWA pour iPhone et Android qui garde les recommandations qu'on te fait (**lieux**, **films et séries**, **podcasts**) avec la personne qui te les a conseillées. On les retrouve par personne, par catégorie ou sur une carte. Chacun se connecte avec son e-mail et retrouve ses données sur tous ses appareils ; l'app fonctionne hors connexion et se synchronise au retour du réseau. HTML, CSS et JavaScript vanilla, sans étape de build, hébergé sur GitHub Pages ; comptes et données avec Firebase (forfait gratuit Spark).
+PWA pour iPhone et Android qui garde les recommandations qu'on te fait (**lieux**, **films et séries**, **livres et podcasts**) avec la personne qui te les a conseillées. On les retrouve par personne, par catégorie ou sur une carte. Chacun se connecte avec son e-mail et retrouve ses données sur tous ses appareils ; l'app fonctionne hors connexion et se synchronise au retour du réseau. HTML, CSS et JavaScript vanilla, sans étape de build, hébergé sur GitHub Pages ; comptes et données avec Firebase (forfait gratuit Spark).
 
 Cahier des charges : [SPEC.md](SPEC.md) · Améliorations ergonomiques intégrées : [AMELIORATIONS.md](AMELIORATIONS.md)
 
 ## Fonctionnalités
 
-- **Ajout rapide en un écran** (bouton + central) : catégorie pré-sélectionnée, le clavier s'ouvre quand on touche « Quoi », suggestions dès 3 caractères (lieux via Photon/OpenStreetMap, films et séries via TMDB, podcasts via iTunes), « Je suis devant » (position GPS et adresse), personnes récentes en un tap, sous-catégorie devinée, détection des doublons (« Déjà recommandé par Paul — ajouter Marie ? »), brouillon conservé.
+- **Ajout rapide en un écran** (bouton + central) : catégorie pré-sélectionnée, le clavier s'ouvre quand on touche « Quoi », suggestions dès 3 caractères (lieux via Photon/OpenStreetMap, films et séries via TMDB, livres via Google Books, podcasts via iTunes), « Je suis devant » (position GPS et adresse), personnes récentes en un tap, sous-catégorie devinée, détection des doublons (« Déjà recommandé par Paul — ajouter Marie ? »), brouillon conservé.
 - **Lieux** : carte sur fond vectoriel OpenFreeMap, sans clé ni compte (épingles colorées par sous-catégorie, groupes au-delà de 30, recadrage automatique, aperçu flottant, « Me localiser »), repli automatique sur les tuiles OpenStreetMap, zoom à un doigt comme dans Plans (toucher deux fois puis glisser), ou liste avec distances, « Zone de la carte ». Itinéraire au choix dans Plans, Google Maps ou Waze, ou directement dans l'app choisie en Réglages.
 - **Films et séries** : grille d'affiches 2:3, plateformes en France (JustWatch via TMDB), « Actualiser les plateformes ».
-- **Podcasts** : pochettes, épisode précis, « Ouvrir dans Podcasts ».
+- **Livres et podcasts** dans un même onglet : puces Livres et Podcasts pour isoler un type et ouvrir ses genres, statuts adaptés (À lire, À écouter). Livres : couverture, auteur, année, pages, lien vers Google Books. Podcasts : pochette, épisode précis, « Ouvrir dans Podcasts ».
 - **Personnes** : photo facultative (photothèque ou appareil photo, recadrage dans un cercle), compteurs par catégorie, note moyenne, fiche avec « Ses lieux sur la carte », « Ajouter une recommandation de… », renommer, couleur, fusionner, supprimer.
 - **Filtres** communs (personne, sous-catégorie, statut, ville, plateforme, favoris, note minimale) combinables, compteur en direct, valeurs sans résultat grisées, puces retirables, recherche sans accents, tri ; tout est gardé dans l'URL et sur l'appareil.
 - **Statuts** : balayage à gauche pour « testé » (note et avis facultatifs), à droite pour favori ; appui long pour les actions rapides ; annulation partout.
@@ -32,7 +32,7 @@ Projet Firebase `athos-apps`, forfait gratuit Spark. La configuration web est da
 - **Authentication** : fournisseur « Adresse e-mail/Mot de passe » activé ; `athosjj.github.io` dans les domaines autorisés.
 - **Firestore** (région Europe) : données sous `users/{uid}/apps/atester` (document de l'app, sous-collections `recommendations` et `persons`). Lecture utilisera `users/{uid}/apps/lecture`.
 - **Règles** : contenu de [`firestore.rules`](firestore.rules), à coller dans Firestore Database › Règles, puis Publier.
-- **Clé TMDB** : document `config/tmdb`, champ `apiKey` (chaîne), créé dans la console. Sans ce document, les films et séries s'ajoutent à la main.
+- **Clés d'API** : créées dans la console, un document par service avec un champ `apiKey` (chaîne). `config/tmdb` pour les films et séries, `config/googlebooks` pour les livres (la même clé sert à Lecture). Sans le document, la saisie se fait à la main.
 
 ### Publier une mise à jour
 
@@ -66,8 +66,8 @@ js/router.js            routes par hash (#/lieux, #/reco/:id…)
 js/config.js            catégories, sous-catégories par défaut, palettes, version
 js/utils.js             texte, dates relatives, couleurs, stockage local
 js/store/               synchronisation Firestore (cloud), recommandations, personnes, filtres, réglages, événements
-js/services/            Firebase, compte, ancien stockage, Photon, TMDB, iTunes, sauvegarde, géolocalisation, carte, photos, clavier et viewport iOS, exemples, HTTP
-js/views/               connexion, Lieux, Films & séries, Podcasts, Personnes, fiches, ajout, réglages
+js/services/            Firebase, compte, clés d'API, ancien stockage, Photon, TMDB, Google Books, iTunes, sauvegarde, géolocalisation, carte, photos, clavier et viewport iOS, exemples, HTTP
+js/views/               connexion, Lieux, Films & séries, Livres & podcasts, Personnes, fiches, ajout, réglages
 js/components/          barre d'onglets, panneaux, filtres, cartes, avatars, recadrage photo, itinéraire, notes, toasts, gestes, icônes
 vendor/                 Leaflet 1.9, Leaflet.markercluster 1.5, MapLibre GL 6, maplibre-gl-leaflet (hors ligne, sans CDN ; le SDK Firebase vient du CDN officiel et est gardé par le service worker)
 icons/                  icônes 64, 180, 192, 512, maskable et écrans de lancement
@@ -76,4 +76,4 @@ tools/                  make-icons.mjs, extract-icons.mjs, check-sw.mjs
 
 ## Crédits
 
-Carte : données © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), fonds de carte [OpenFreeMap](https://openfreemap.org) (© [OpenMapTiles](https://www.openmaptiles.org/)), affichés avec Leaflet et MapLibre GL ; recherche de lieux Photon (komoot). Films et séries : [TMDB](https://www.themoviedb.org) ; ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB (This product uses the TMDB API but is not endorsed or certified by TMDB) ; plateformes : JustWatch. Podcasts : API iTunes Search d'Apple. Comptes et données : Firebase (SDK Apache 2.0). Icônes Lucide (ISC). Leaflet et Leaflet.markercluster (BSD / MIT), MapLibre GL JS (BSD-3) et maplibre-gl-leaflet (ISC), licences dans `vendor/`.
+Carte : données © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), fonds de carte [OpenFreeMap](https://openfreemap.org) (© [OpenMapTiles](https://www.openmaptiles.org/)), affichés avec Leaflet et MapLibre GL ; recherche de lieux Photon (komoot). Films et séries : [TMDB](https://www.themoviedb.org) ; ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB (This product uses the TMDB API but is not endorsed or certified by TMDB) ; plateformes : JustWatch. Livres : Google Books. Podcasts : API iTunes Search d'Apple. Comptes et données : Firebase (SDK Apache 2.0). Icônes Lucide (ISC). Leaflet et Leaflet.markercluster (BSD / MIT), MapLibre GL JS (BSD-3) et maplibre-gl-leaflet (ISC), licences dans `vendor/`.

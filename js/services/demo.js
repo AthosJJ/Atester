@@ -1,4 +1,4 @@
-/* Jeu d'exemples (4 personnes, 15 recommandations), chargeable et retirable
+/* Jeu d'exemples (4 personnes, 18 recommandations), chargeable et retirable
    en un geste sans toucher aux vraies données : les identifiants créés sont
    notés dans le champ demo du document du compte. */
 import { getMeta, setMeta } from '../store/settings.js';
@@ -40,6 +40,13 @@ const ITEMS = [
     details: { year: '2023', genres: ['Drame', 'Romance'] } },
   { category: 'screen', subcategory: 'documentaire', title: 'Free Solo', who: ['Karim'], days: 90, status: 'done', rating: 4,
     theirNote: 'Vertigineux', details: { year: '2018', genres: ['Documentaire'] } },
+  // Livres
+  { category: 'book', subcategory: 'roman', title: 'L’Étranger', who: ['Marie'], days: 6, theirNote: 'À relire, ça change avec l’âge',
+    details: { author: 'Albert Camus', year: '1942' } },
+  { category: 'book', subcategory: 'sf', title: 'Le Problème à trois corps', who: ['Paul'], days: 25, favorite: true, theirNote: 'Tenir les cent premières pages',
+    details: { author: 'Liu Cixin', year: '2016' } },
+  { category: 'book', subcategory: 'essai', title: 'Sapiens', who: ['Karim', 'Léa'], days: 80, status: 'done', rating: 4,
+    theirNote: 'Se lit comme un roman', details: { author: 'Yuval Noah Harari', year: '2015' } },
   // Podcasts
   { category: 'podcast', subcategory: 'histoire', title: 'Affaires sensibles', who: ['Marie'], days: 2, theirNote: 'Idéal pour les trajets',
     details: { showName: 'Affaires sensibles', author: 'France Inter' } },

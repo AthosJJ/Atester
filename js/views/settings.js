@@ -98,9 +98,9 @@ function render() {
 
     <section class="sgroup">
       <h2 class="sgroup-title">Sous-catégories</h2>
-      <div class="seg" role="group" aria-label="Catégorie" style="--n:3;--i:${CATEGORY_KEYS.indexOf(subCat)}">
+      <div class="seg" role="group" aria-label="Catégorie" style="--n:${CATEGORY_KEYS.length};--i:${CATEGORY_KEYS.indexOf(subCat)}">
         <span class="seg-thumb" aria-hidden="true"></span>
-        ${CATEGORY_KEYS.map((c) => `<button type="button" data-subcat="${c}" aria-pressed="${c === subCat}">${esc(CATEGORIES[c].label)}</button>`).join('')}
+        ${CATEGORY_KEYS.map((c) => `<button type="button" data-subcat="${c}" aria-pressed="${c === subCat}" aria-label="${esc(CATEGORIES[c].label)}">${esc(CATEGORIES[c].short)}</button>`).join('')}
       </div>
       <div class="scard" data-r="sublist">${subList()}</div>
       <button type="button" class="btn btn-soft sm" data-act="add-sub" style="margin-top:10px">${icon('plus', { size: 17, stroke: 2.6 })}Ajouter une sous-catégorie</button>

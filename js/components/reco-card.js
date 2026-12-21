@@ -1,4 +1,4 @@
-/* Cartes de recommandation : ligne de liste (lieux, podcasts, fiche personne)
+/* Cartes de recommandation : ligne de liste (lieux, livres, podcasts, fiche personne)
    et tuile d'affiche (grille des films et séries). */
 import { icon } from './icons.js';
 import { avatarStack, namesText, initialsText } from './person-avatar.js';
@@ -9,6 +9,9 @@ import { STATUS } from '../config.js';
 import { esc, inkOn, relDate, fmtDistance, distanceKm, initials } from '../utils.js';
 import { posterUrl } from '../services/tmdb.js';
 
+/* Affiche ou couverture au format 2:3 ; les podcasts ont une pochette carrée. */
+export const isPortrait = (cat) => cat === 'screen' || cat === 'book';
+
 export function subBubble(sub, size = 44, iconSize = Math.round(size * 0.46)) {
   return `<span class="bubble" style="--c:${sub.color};--ci:${inkOn(sub.color)};width:${size}px;height:${size}px">${icon(sub.icon, { size: iconSize })}</span>`;
 }
@@ -16,6 +19,7 @@ export function subBubble(sub, size = 44, iconSize = Math.round(size * 0.46)) {
 export function imageOf(reco, size = 'w342') {
   const d = reco.details || {};
   if (reco.category === 'screen' && d.posterPath) return posterUrl(d.posterPath, size);
+  if (reco.category === 'book' && d.coverUrl) return d.coverUrl;
   if (reco.category === 'podcast' && d.artworkUrl) return d.artworkUrl;
   return '';
 }
@@ -33,12 +37,12 @@ export function placeholder(reco, { withIcon = false, iconSize = 22, short = fal
   return `<span class="ph" style="--c:${sub.color}">${withIcon ? icon(sub.icon, { size: iconSize }) : ''}<span>${esc(text)}</span></span>`;
 }
 
-/* Vignette : pastille (lieux), affiche (films), pochette (podcasts). */
+/* Vignette : pastille (lieux), affiche (films), couverture (livres), pochette (podcasts). */
 export function thumb(reco, size = 56) {
   const sub = subcat(reco.category, reco.subcategory);
   if (reco.category === 'place') return subBubble(sub, 48);
   const src = imageOf(reco, 'w185');
-  const cls = reco.category === 'screen' ? 'thumb poster' : 'thumb';
+  const cls = isPortrait(reco.category) ? 'thumb poster' : 'thumb';
   const style = reco.category === 'podcast' ? ` style="width:${size}px;height:${size}px"` : '';
   return `<span class="${cls}"${style}>${src ? img(src, reco, '', true) : placeholder(reco, { short: true })}</span>`;
 }

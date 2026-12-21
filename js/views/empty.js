@@ -5,23 +5,25 @@ import { allRecos } from '../store/recommendations.js';
 import { EMPTY, CATEGORIES } from '../config.js';
 import { esc, inkOn } from '../utils.js';
 
-function art(cat) {
-  const list = cat ? subcats(cat) : [];
-  const main = { color: 'var(--accent-strong)', ink: 'var(--on-accent)', icon: cat ? CATEGORIES[cat].icon : 'users' };
+function art(cats) {
+  const list = cats.length ? subcats(cats[0]) : [];
+  const main = { color: 'var(--accent-strong)', ink: 'var(--on-accent)', icon: !cats.length ? 'users' : cats.length > 1 ? 'book-headphones' : CATEGORIES[cats[0]].icon };
   const a = list[0] || { color: '#3A7BD5', icon: 'star' };
   const b = list[1] || { color: '#3E9B5F', icon: 'heart' };
   const bubble = (s, cls) => `<span class="bubble ${cls}" style="--c:${s.color};--ci:${s.ink || inkOn(s.color)}">${icon(s.icon, { size: cls === 'b1' ? 30 : 20 })}</span>`;
   return `<div class="empty-art" aria-hidden="true">${bubble(a, 'b2')}${bubble(main, 'b1')}${bubble(b, 'b3')}</div>`;
 }
 
-/* État vide d'un onglet. Si l'app est encore vierge, propose les exemples. */
-export function emptyState(cat) {
-  const e = cat ? EMPTY[cat] : EMPTY.persons;
+/* État vide d'un onglet : une ou plusieurs catégories, aucune pour Personnes.
+   Si l'app est encore vierge, propose les exemples. */
+export function emptyState(...cats) {
+  const cat = cats.length === 1 ? cats[0] : null;
+  const e = cat ? EMPTY[cat] : cats.length ? EMPTY.mixed : EMPTY.persons;
   const virgin = allRecos().length === 0;
-  const addLabel = cat === 'place' ? 'Ajouter un lieu' : cat === 'screen' ? 'Ajouter un film ou une série' : cat === 'podcast' ? 'Ajouter un podcast' : 'Ajouter une recommandation';
+  const addLabel = cat ? CATEGORIES[cat].add : e.add || 'Ajouter une recommandation';
   return `
     <div class="empty">
-      ${art(cat)}
+      ${art(cats)}
       <h3>${esc(e.title)}</h3>
       <p>${esc(e.text)}</p>
       <div class="actions">

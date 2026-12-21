@@ -4,7 +4,7 @@
 - JavaScript vanilla en modules ES, sans étape de build ni framework.
 - Librairies externes copiées dans vendor/, jamais chargées depuis un CDN. Seule exception (demandée en 2.0) : le SDK Firebase, en modules ES depuis le CDN officiel www.gstatic.com, à une version figée dans js/services/firebase.js et pré-cachée par sw.js (liste SDK).
 - Chemins toujours relatifs (l'app est servie depuis un sous-dossier sur GitHub Pages).
-- Aucune clé API dans le code ou le dépôt. La configuration web Firebase (js/services/firebase.js) est publique par nature et fait exception : ce sont les règles qui protègent les données. La clé TMDB vit dans Firestore (document config/tmdb, champ apiKey), saisie dans la console.
+- Aucune clé API dans le code ou le dépôt. La configuration web Firebase (js/services/firebase.js) est publique par nature et fait exception : ce sont les règles qui protègent les données. Les clés TMDB (config/tmdb) et Google Books (config/googlebooks, partagée avec Lecture) vivent dans Firestore, champ apiKey, saisies dans la console.
 - Données dans Cloud Firestore (forfait gratuit Spark, rien qui exige le forfait payant) : users/{uid}/apps/atester, sous-collections recommendations et persons ; Lecture utilisera users/{uid}/apps/lecture. Règles dans firestore.rules, à republier dans la console après toute modification.
 - Interface et textes en français ; icônes Lucide dans js/components/icons.js (régénérées par tools/extract-icons.mjs), aucun emoji.
 - Toute couleur passe par les variables de css/tokens.css (thèmes clair et sombre).
