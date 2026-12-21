@@ -1,7 +1,8 @@
 /* Clés d'API : ni dans le code ni dans l'app. Une fois la personne connectée,
    chacune est lue dans un document Firestore (config/<nom>, champ apiKey),
    lisible par tout compte connecté, jamais modifiable depuis l'app, et gardée
-   en mémoire. */
+   en mémoire. Même principe pour config/osm (champ lookup) : l'adresse du
+   service qui connaît le site des lieux, voir osm.js. */
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js';
 import { db } from './firebase.js';
 import { emit } from '../store/events.js';
@@ -10,9 +11,10 @@ export class ConfigKey {
   #loading = null;
   #asked = false;
 
-  constructor(name, what) {
+  constructor(name, what, field = 'apiKey') {
     this.name = name;
     this.what = what;     // « de films », « de livres » : pour les messages
+    this.field = field;
     this.value = '';
     this.status = null;   // 'ok' | 'missing' | 'invalid' | null (pas encore lue)
     window.addEventListener('online', () => { if (this.#asked && !this.value) this.load(); });
@@ -29,7 +31,7 @@ export class ConfigKey {
     this.#asked = true;
     this.#loading ||= getDoc(doc(db, 'config', this.name))
       .then((snap) => {
-        this.value = snap.exists() ? String(snap.data().apiKey || '').trim() : '';
+        this.value = snap.exists() ? String(snap.data()[this.field] || '').trim() : '';
         this.#set(this.value ? 'ok' : 'missing');
       })
       .catch((err) => { console.warn(`[${this.name}] clé non lue`, err?.code || err); })
@@ -57,3 +59,4 @@ export class ConfigKey {
 
 export const tmdbKey = new ConfigKey('tmdb', 'de films');
 export const booksKey = new ConfigKey('googlebooks', 'de livres');
+export const osmLookup = new ConfigKey('osm', 'de sites', 'lookup');

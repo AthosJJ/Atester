@@ -198,8 +198,14 @@ Demande : toucher une plateforme pour arriver sur le film, et ouvrir le site d'u
 
 - **Plateformes** : chaque nom de « Où le voir » est un lien. Il ouvre le film lui-même quand son adresse est connue : page officielle indiquée par TMDB (Netflix, Disney+, Prime Video, Apple TV, Canal+, Crunchyroll, Arte, France TV, MUBI) ou identifiant Wikidata (Netflix, Apple TV). Sinon il ouvre la page « Où regarder » de TMDB pour la France, qui mène au film sur chaque plateforme : un geste de plus, car TMDB n'a pas le droit de donner ces liens dans son API.
 - HBO Max, Paramount+ et les « Amazon Channel » passent toujours par la page TMDB : leurs adresses changent selon le pays ou l'abonnement. « Netflix Standard with Ads » et « Netflix » ne font plus qu'une étiquette.
-- **Site d'un lieu** : bouton dans le bloc Adresse avec le site connu d'OpenStreetMap (service Nominatim, une demande par lieu). Sans site connu : « Chercher le site web ». Le lien saisi à la main reste affiché à côté s'il mène ailleurs.
+- **Site d'un lieu** : bouton dans le bloc Adresse avec le site connu d'OpenStreetMap (service Nominatim, une demande par lieu ; à activer, voir 2.2.1). Sans site connu : « Chercher le site web ». Le lien saisi à la main reste affiché à côté s'il mène ailleurs.
 - **Mise à jour automatique** : plateformes et liens sont revérifiés à l'ouverture d'une fiche et, pour 8 films au plus, à chaque lancement. Un titre à voir est revu après 30 jours, les autres après 150 (TMDB limite la conservation de ses données à six mois). La fiche n'est pas marquée « modifiée ».
 - **Logos obligatoires** : TMDB dans « À propos », « powered by Google » sous les résultats et sur la fiche d'un livre, sur fond blanc dans les deux thèmes.
 - **Données** : `details.links` (plateforme → adresse), `details.website`, `details.checkedAt`. Seules les adresses https (ou http pour le site d'un lieu) sont gardées, à la lecture comme à l'import. `schemaVersion` reste à 1.
 - Modules : `js/services/platforms.js`, `js/services/osm.js`, `js/services/freshen.js`.
+
+## 20. Version 2.2.1 : règles d'usage d'OpenStreetMap
+
+- **Site des lieux éteint par défaut.** Les [règles de Nominatim](https://operations.osmfoundation.org/policies/nominatim/) réservent le service aux apps dont le responsable l'a choisi en connaissance de cause et peut le couper sans mise à jour. Il ne sert donc que si le document `config/osm` (champ `lookup`) existe dans Firestore ; le supprimer coupe le service au prochain lancement, y mettre une autre adresse en change. Sans lui, la fiche propose « Chercher le site web ».
+- Une demande par seconde au plus et par appareil, seulement à l'ouverture d'une fiche, résultat gardé 150 jours. Après un refus du service, plus aucune demande jusqu'au prochain lancement.
+- **Position** : la recherche de lieux ne s'en sert que pour classer les résultats. Elle part maintenant arrondie à un kilomètre environ, au lieu de dix mètres. « Je suis devant » garde la position précise, nécessaire pour trouver l'adresse.

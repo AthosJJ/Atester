@@ -40,11 +40,13 @@ function toPlace(f) {
   };
 }
 
+/* La position ne sert qu'à classer les résultats : elle part arrondie à un
+   kilomètre environ. */
 export async function searchPlaces(q, { lat, lng, signal } = {}) {
   const params = new URLSearchParams({ q, lang: 'fr', limit: '8' });
   if (lat != null && lng != null) {
-    params.set('lat', lat.toFixed(4));
-    params.set('lon', lng.toFixed(4));
+    params.set('lat', lat.toFixed(2));
+    params.set('lon', lng.toFixed(2));
   }
   const data = await fetchJSON(`${BASE}/api/?${params}`, { signal });
   const seen = new Set();
@@ -57,7 +59,7 @@ export async function searchPlaces(q, { lat, lng, signal } = {}) {
 }
 
 export async function reverseGeocode(lat, lng, { signal } = {}) {
-  const params = new URLSearchParams({ lat: String(lat), lon: String(lng), lang: 'fr' });
+  const params = new URLSearchParams({ lat: lat.toFixed(5), lon: lng.toFixed(5), lang: 'fr' });
   const data = await fetchJSON(`${BASE}/reverse?${params}`, { signal });
   const f = (data.features || [])[0];
   return f ? toPlace(f) : null;

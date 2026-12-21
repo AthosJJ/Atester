@@ -2,7 +2,8 @@
    - films et séries : plateformes, liens et textes TMDB. Un titre à voir est
      revérifié après 30 jours ; les autres après 150, car TMDB limite la
      conservation de ses données à six mois ;
-   - lieux : site web, une fois, puis tous les 150 jours.
+   - lieux : site web, une fois, puis tous les 150 jours, si ce service est
+     activé (osm.js).
    Ces mises à jour ne comptent pas comme une modification de la fiche. */
 import { fetchDetails, mergeDetails } from './tmdb.js';
 import { fetchWebsite } from './osm.js';
@@ -29,6 +30,7 @@ export async function refreshFilm(r, opts = {}) {
 
 async function refreshSite(r) {
   const website = await fetchWebsite(r.details.osmId);
+  if (website === null) return;
   if (getReco(r.id)?.details.osmId !== r.details.osmId) return;
   await updateReco(r.id, { details: { website, checkedAt: new Date().toISOString() } }, { touch: false });
 }
