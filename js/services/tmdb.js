@@ -48,6 +48,7 @@ export async function searchTitles(q, { signal } = {}) {
 export const mergeDetails = (details, d) => Object.assign(details, {
   genres: d.genres.length ? d.genres : details.genres,
   platforms: d.platforms,
+  free: d.free,
   links: d.links,
   checkedAt: d.checkedAt,
   seasons: d.seasons,
@@ -65,12 +66,14 @@ export const watchPage = (d) => `https://www.themoviedb.org/${d.tmdbType}/${d.tm
 const platformNames = (list) => [...new Set(list.map((p) => p.provider_name.replace(/( standard| basic)? with ads$/i, '')))];
 
 /* Détails à l'enregistrement : titre français, année, genres, synopsis,
-   saisons et plateformes par abonnement en France (source JustWatch), avec le
-   lien direct quand il est connu. */
+   saisons et plateformes en France (source JustWatch) : celles par abonnement,
+   puis les gratuites, avec ou sans publicité. Lien direct quand il est connu. */
 export async function fetchDetails(type, id, { signal } = {}) {
   const d = await call(`/${type}/${id}`, { language: 'fr-FR', append_to_response: 'watch/providers,external_ids' }, { signal });
   const fr = d['watch/providers']?.results?.FR || {};
-  const platforms = platformNames(fr.flatrate || []);
+  const paid = platformNames(fr.flatrate || []);
+  const free = platformNames([...(fr.free || []), ...(fr.ads || [])]).filter((name) => !paid.includes(name));
+  const platforms = [...paid, ...free];
   return {
     title: d.title || d.name || '',
     year: (d.release_date || d.first_air_date || '').slice(0, 4) || null,
@@ -79,6 +82,7 @@ export async function fetchDetails(type, id, { signal } = {}) {
     seasons: type === 'tv' ? (d.number_of_seasons ?? null) : null,
     posterPath: d.poster_path || null,
     platforms,
+    free,
     links: await directLinks(platforms, { type, homepage: d.homepage, wikidata: d.external_ids?.wikidata_id, signal }),
     checkedAt: new Date().toISOString(),
     documentary: (d.genres || []).some((g) => g.id === 99)

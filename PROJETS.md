@@ -1,10 +1,17 @@
-# À tester — projets en attente
+# À tester — projets en cours et en attente
 
-Projets demandés mais pas encore commencés. Ne rien réaliser sans nouvelle demande.
+Le projet 1 est lancé sur la bêta. Pour les autres, ne rien réaliser sans nouvelle demande.
 
-## 1. Contacts, envois et conversations (plan présenté, à valider)
+## 1. Contacts, envois et conversations (validé, en cours sur la bêta)
 
 Demandes : octobre 2026 (« Envoyer à… », Reçues et Envoyées, blocage), retour à la personne qui a recommandé, puis décembre 2026 (« comme si on s'ajoutait, comme sur Instagram », messagerie). Ce plan remplace les deux précédents.
+
+**Décisions du 22 décembre 2026**
+
+- Messages toujours rattachés à une reco : oui.
+- Âge minimum : 15 ans, confirmé en activant les échanges.
+- Site des lieux par Nominatim : reste éteint.
+- Conformité de base (projet 2), nom et adresse de contact : au moment de l'app du Play Store, pas sur la bêta.
 
 **Principe**
 
@@ -172,24 +179,23 @@ match /apps/atester {
 
 **Étapes**
 
-1. Conformité de base (projet 2), pour tout le monde.
-2. Sur la bêta : conditions d'utilisation, pseudo, contacts, blocage.
-3. Sur la bêta : envoi, Reçues et Envoyées, ajout à sa liste, signalement.
-4. Sur la bêta : réponses, note renvoyée, pastille.
-5. Essai avec trois comptes, puis publication.
+1. Sur la bêta : âge confirmé, pseudo, contacts, blocage.
+2. Sur la bêta : envoi, Reçues et Envoyées, ajout à sa liste, signalement.
+3. Sur la bêta : réponses, note renvoyée, pastille.
+4. Essai avec trois comptes, puis publication.
 
-**Avant de commencer** : demander le fichier de règles actuel de la console ; faire valider le principe (messages rattachés aux recos) ; pseudo sans accents (a à z, chiffres, point, tiret, tiret bas).
+**Avant de publier les règles** : demander le fichier actuel de la console et n'y ajouter que les nouvelles. Pseudo sans accents (a à z, chiffres, point, tiret, tiret bas).
 
 ## 2. Conformité de base
 
-À faire avant le projet 1, utile même sans store.
+Reportée à l'app du Play Store (décision du 22 décembre 2026).
 
 - Page Confidentialité (elle doit nommer le responsable des données), conditions d'utilisation et mentions légales, accessibles depuis la connexion et les Réglages, avec une adresse de contact (exception à prévoir dans `sw.js`, qui répond `index.html` à toute navigation).
 - Suppression dans l'app, avec le mot de passe : les données d'À tester seulement, ou le compte entier (partagé avec Lecture).
 - Âge minimum confirmé à l'inscription, mot de passe plus solide (8 caractères de trois sortes au moins).
 - Badge officiel d'Apple à côté des pochettes de podcasts.
 - Hors code : registre des traitements (modèle simple de la CNIL), comptes inactifs depuis deux ans (prévenir, puis supprimer), fuite de données à signaler sous 72 heures.
-- À trancher : nom et adresse de contact, âge minimum (15 ans proposé).
+- À fournir à ce moment-là : nom et adresse de contact. Âge minimum : 15 ans.
 
 ## 3. Avant une publication sur les stores
 

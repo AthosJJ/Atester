@@ -4,6 +4,7 @@ import { on } from './store/events.js';
 import { startSync, pendingWipe, lastSyncError } from './store/cloud.js';
 import { allRecos, getReco } from './store/recommendations.js';
 import { me, ensureMe } from './store/persons.js';
+import { getPref } from './store/settings.js';
 import { watchAuth, logout } from './services/account.js';
 import { tmdbKey } from './services/keys.js';
 import { freshenFilms } from './services/freshen.js';

@@ -1,7 +1,7 @@
 /* Configuration : catégories, sous-catégories par défaut, libellés, palettes.
    APP_VERSION doit suivre CACHE_VERSION de sw.js (a-tester-vX.Y.Z). */
 
-export const APP_VERSION = '2.2.2';
+export const APP_VERSION = '2.2.3';
 export const APP_ID = 'a-tester';
 export const SCHEMA_VERSION = 1;
 
@@ -31,12 +31,11 @@ export const CATEGORIES = {
   }
 };
 
-/* « lines » : libellé de la barre du bas, sur deux lignes quand il est long. */
 export const TABS = [
-  { route: 'lieux', categories: ['place'], label: 'Lieux', lines: ['Lieux'], icon: 'map-pin' },
-  { route: 'ecrans', categories: ['screen'], label: 'Films & séries', lines: ['Films &', 'séries'], icon: 'clapperboard' },
-  { route: 'podcasts', categories: ['book', 'podcast'], label: 'Livres & podcasts', lines: ['Livres &', 'podcasts'], icon: 'book-headphones' },
-  { route: 'personnes', categories: [], label: 'Personnes', lines: ['Personnes'], icon: 'users' }
+  { route: 'lieux', categories: ['place'], label: 'Lieux', icon: 'map-pin' },
+  { route: 'ecrans', categories: ['screen'], label: 'Films & séries', icon: 'clapperboard' },
+  { route: 'podcasts', categories: ['book', 'podcast'], label: 'Livres & podcasts', icon: 'book-headphones' },
+  { route: 'personnes', categories: [], label: 'Personnes', icon: 'users' }
 ];
 
 export const CATS_OF = Object.fromEntries(TABS.map((t) => [t.route, t.categories]));

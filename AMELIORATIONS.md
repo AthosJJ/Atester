@@ -218,3 +218,9 @@ Contraste mesuré sur chaque texte visible, dans les deux thèmes (seuil 4,5:1).
 - Bouton « Voir » du message « Ajouté » illisible en sombre (1,4:1) : corrigé.
 - Compteurs, crédits (JustWatch, TMDB, OpenStreetMap), « Pas pour moi » et « Pas encore d'avis écrit » étaient trop pâles : ils passent à la couleur des textes secondaires, elle-même un peu renforcée en clair.
 - `--faint` ne sert plus qu'aux chevrons, poignées et textes d'exemple, jamais à une information.
+
+## 22. Version 2.2.3 : dock sur une ligne, plateformes gratuites
+
+- **Bouton + de Livres & podcasts** : il ne faisait rien quand les deux types étaient affichés, erreur introduite en 2.1.0 (une fonction utilisée sans être importée). Corrigé, et tous les fichiers ont été passés à ESLint : aucun autre oubli de ce genre. Le + est maintenant testé depuis chaque onglet, liste vide et liste remplie.
+- **Dock sans texte** (demandé, écart avec SPEC.md qui prévoyait des libellés) : quatre icônes et le + sur une seule ligne, dans une barre de 60 px au lieu de 66. Le + ne dépasse plus et ne couvre plus la carte. Le nom de chaque onglet reste en titre de page et pour VoiceOver et TalkBack.
+- **Plateformes gratuites** (demandé) : Arte, France TV et les autres, avec ou sans publicité, viennent après les abonnements avec la mention « gratuit », et comptent dans le filtre Plateforme. Les films déjà enregistrés sont complétés une fois, 8 au plus par lancement, ou dès qu'on ouvre leur fiche.

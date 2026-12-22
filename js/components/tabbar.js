@@ -1,5 +1,7 @@
 /* Barre d'onglets flottante : Lieux · Films & séries · [ + ] · Livres & podcasts · Personnes.
-   Une bulle suit l'onglet actif avec un effet ressort. */
+   Icônes seules, sur une ligne : le nom de l'onglet est lu par les lecteurs
+   d'écran et reste en titre de page. Une bulle suit l'onglet actif avec un effet
+   ressort. */
 import { TABS } from '../config.js';
 import { icon } from './icons.js';
 
@@ -7,16 +9,14 @@ let bar = null;
 let current = null;
 
 const tabHtml = (t) => `
-  <a class="tab" href="#/${t.route}" data-tab="${t.route}" aria-label="${t.label}">
-    ${icon(t.icon, { size: 24 })}<span class="tab-label" aria-hidden="true">${t.lines.join('<br>')}</span>
-  </a>`;
+  <a class="tab" href="#/${t.route}" data-tab="${t.route}" aria-label="${t.label}" title="${t.label}">${icon(t.icon, { size: 26 })}</a>`;
 
 export function renderTabbar(el, { onAdd }) {
   bar = el;
   el.innerHTML = `
     <span class="tab-blob" aria-hidden="true"></span>
     ${TABS.slice(0, 2).map(tabHtml).join('')}
-    <button type="button" class="fab" id="fab-add" aria-label="Ajouter une recommandation">${icon('plus', { size: 30, stroke: 2.6 })}</button>
+    <button type="button" class="fab" id="fab-add" aria-label="Ajouter une recommandation">${icon('plus', { size: 26, stroke: 2.6 })}</button>
     ${TABS.slice(2).map(tabHtml).join('')}`;
   el.querySelector('#fab-add').addEventListener('click', onAdd);
   window.addEventListener('resize', () => moveBlob(false));

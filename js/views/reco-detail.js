@@ -103,8 +103,9 @@ function siteLink(r) {
    « Où regarder » de TMDB, qui y mène. */
 function platformLink(d, name) {
   const url = d.links[name] || (d.tmdbId ? watchPage(d) : '');
-  if (!url) return `<span class="tag platform">${esc(name)}</span>`;
-  return `<a class="tag platform" href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}${icon('external-link', { size: 14 })}</a>`;
+  const text = esc(name) + (d.free?.includes(name) ? '<span class="free">gratuit</span>' : '');
+  if (!url) return `<span class="tag platform">${text}</span>`;
+  return `<a class="tag platform" href="${esc(url)}" target="_blank" rel="noopener">${text}${icon('external-link', { size: 14 })}</a>`;
 }
 
 function infoBlock(r) {
@@ -135,7 +136,7 @@ function infoBlock(r) {
       <h3 class="block-title" style="margin-top:16px">${icon('tv', { size: 16 })}Où le voir</h3>
       ${d.platforms?.length
         ? `<div class="tags">${d.platforms.map((p) => platformLink(d, p)).join('')}</div>`
-        : `<p class="muted" style="font-size:14px">${d.tmdbId ? 'Pas disponible en streaming par abonnement en France pour l’instant.' : 'Plateformes inconnues.'}</p>`}
+        : `<p class="muted" style="font-size:14px">${d.tmdbId ? 'Ni sur abonnement ni gratuit en France pour l’instant.' : 'Plateformes inconnues.'}</p>`}
       ${d.tmdbId ? `<button type="button" class="btn btn-ghost sm" data-act="refresh-platforms" style="margin-top:12px">${icon('refresh-cw', { size: 16 })}Actualiser les plateformes</button>
         <p class="credit">Plateformes : JustWatch · Données : TMDB</p>` : ''}
       ${d.overview ? `<h3 class="block-title" style="margin-top:16px">Synopsis</h3>
@@ -247,7 +248,7 @@ async function refreshPlatforms(r, btn) {
   try {
     if (!(await tmdbKey.ensure())) { toast(tmdbKey.message(), { icon: 'info' }); return; }
     const { platforms } = (await refreshFilm(r)).details;
-    toast(platforms.length ? `Disponible sur ${platforms.join(', ')}` : 'Aucune plateforme par abonnement en France', { icon: 'tv' });
+    toast(platforms.length ? `Disponible sur ${platforms.join(', ')}` : 'Ni sur abonnement ni gratuit en France pour l’instant', { icon: 'tv' });
   } catch (err) {
     toast(errorMessage(err), { icon: 'wifi-off' });
   } finally {

@@ -696,13 +696,14 @@ svg.i { flex: none; display: block; }
   position: fixed;
   left: 12px; right: 12px;
   bottom: calc(var(--tabbar-bottom) - var(--vv-shift, 0px));
-  max-width: 520px;
+  max-width: 420px;
   margin: 0 auto;
   height: var(--tabbar-h);
+  padding: 0 6px;
   display: grid;
-  grid-template-columns: 1fr 1fr 78px 1fr 1fr;
+  grid-template-columns: 1fr 1fr 64px 1fr 1fr;
   align-items: center;
-  border-radius: 33px;
+  border-radius: 30px;
   background: var(--glass);
   -webkit-backdrop-filter: blur(26px) saturate(180%);
   backdrop-filter: blur(26px) saturate(180%);
@@ -713,23 +714,20 @@ svg.i { flex: none; display: block; }
 .tabbar.hide { transform: translateY(calc(100% + 40px)); opacity: 0; pointer-events: none; }
 .tab {
   position: relative; z-index: 1;
-  height: 100%; padding-top: 9px;
-  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  height: 100%;
+  display: grid; place-items: center;
   color: var(--muted);
-  font-size: 10.5px; line-height: 1.08; font-weight: 600;
-  letter-spacing: -0.01em;
   transition: color .25s;
 }
 .tab .i { transition: transform .5s var(--spring); }
 .tab:active .i { transform: scale(.82); transition-duration: .12s; }
 .tab[aria-current="page"] { color: var(--accent-ink); }
 .tab[aria-current="page"] .i { animation: tabBounce .55s var(--spring); }
-.tab-label { white-space: nowrap; text-align: center; }
 @keyframes tabBounce { 35% { transform: translateY(-3px) scale(1.12); } }
 .tab-blob {
-  position: absolute; top: 5px; left: 0;
-  width: 62px; height: 56px;
-  border-radius: 19px;
+  position: absolute; top: 7px; left: 0;
+  width: 58px; height: 46px;
+  border-radius: 23px;
   background: var(--accent-soft);
   transform: translateX(var(--x, 0));
   transition: transform .55s var(--spring), width .4s var(--spring), opacity .25s;
@@ -738,13 +736,12 @@ svg.i { flex: none; display: block; }
 .fab {
   justify-self: center;
   position: relative;
-  width: 62px; height: 62px;
-  margin-top: -26px;
+  width: 48px; height: 48px;
   border-radius: 50%;
   display: grid; place-items: center;
   background: var(--accent-grad);
   color: var(--on-accent);
-  box-shadow: var(--shadow-accent), 0 0 0 5px var(--bg);
+  box-shadow: 0 3px 10px rgba(30, 24, 20, .24);
   transition: transform .5s var(--spring);
 }
 .fab:active { transform: scale(.88) rotate(-8deg); transition-duration: .12s; }
@@ -1321,6 +1318,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 a.tag.platform { height: 40px; padding: 0 13px 0 15px; font-size: 14.5px; transition: transform .45s var(--spring); }
 a.tag.platform:active { transform: scale(.94); transition-duration: .12s; }
 a.tag.platform .i { opacity: .7; }
+.tag.platform .free { margin-left: 6px; font-weight: 500; opacity: .85; }
 .site-link { margin-top: 10px; }
 .site-link .i:last-child { opacity: .6; }
 /* Logo imposé par Google : tel quel, sur fond blanc dans les deux thèmes. */
@@ -1567,8 +1565,6 @@ html.map-lock, html.map-lock body { overflow: hidden; overscroll-behavior: none;
 }
 .leaflet-control-attribution a { color: var(--muted) !important; }
 .map-wrap .leaflet-bottom { bottom: calc(var(--tabbar-bottom) + var(--tabbar-h) + 4px); }
-/* Les crédits passent sur deux lignes plutôt que sous le bouton + central. */
-.map-wrap .leaflet-control-attribution { max-width: calc(50vw - 44px); text-align: right; }
 .hero-map .leaflet-bottom { bottom: 0; }
 
 .pin { background: none; border: 0; }

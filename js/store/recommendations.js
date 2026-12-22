@@ -34,7 +34,7 @@ export const recosByPerson = (pid) => list.filter((r) => r.personIds.includes(pi
 
 export function emptyDetails(category) {
   if (category === 'place') return { address: '', city: '', lat: null, lng: null, osmId: null, source: null, website: '', checkedAt: null };
-  if (category === 'screen') return { tmdbId: null, tmdbType: null, year: null, posterPath: null, genres: [], platforms: [], links: {}, overview: '', seasons: null, checkedAt: null };
+  if (category === 'screen') return { tmdbId: null, tmdbType: null, year: null, posterPath: null, genres: [], platforms: [], free: null, links: {}, overview: '', seasons: null, checkedAt: null };
   if (category === 'book') return { googleId: null, isbn: '', author: '', year: null, pages: null, coverUrl: '' };
   return { itunesId: null, showName: '', author: '', artworkUrl: '', episodeTitle: '', appleUrl: '', feedUrl: '' };
 }
@@ -62,6 +62,8 @@ export function normalizeReco(r) {
   if (category === 'screen') {
     details.genres = Array.isArray(details.genres) ? details.genres.map(str).filter(Boolean) : [];
     details.platforms = Array.isArray(details.platforms) ? details.platforms.map(str).filter(Boolean) : [];
+    // Parmi elles, les gratuites (null : pas encore vérifié).
+    details.free = Array.isArray(details.free) ? details.free.filter((p) => details.platforms.includes(p)) : null;
     details.links = Object.fromEntries(Object.entries(details.links || {}).filter(([, u]) => https(u)));
     details.checkedAt = isDate(details.checkedAt) ? details.checkedAt : null;
     if (!/^\/[\w.-]+$/.test(details.posterPath || '')) details.posterPath = null;

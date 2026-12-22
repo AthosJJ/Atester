@@ -1,7 +1,8 @@
 /* Tient les fiches à jour sans rien demander :
    - films et séries : plateformes, liens et textes TMDB. Un titre à voir est
      revérifié après 30 jours ; les autres après 150, car TMDB limite la
-     conservation de ses données à six mois ;
+     conservation de ses données à six mois ; ceux d'avant la 2.2.3, une fois,
+     pour leurs plateformes gratuites ;
    - lieux : site web, une fois, puis tous les 150 jours, si ce service est
      activé (osm.js).
    Ces mises à jour ne comptent pas comme une modification de la fiche. */
@@ -14,8 +15,9 @@ import { emit } from '../store/events.js';
 const PER_LAUNCH = 8;
 
 const daysSince = (iso) => (iso ? (Date.now() - new Date(iso)) / 864e5 : Infinity);
-const isStale = (r) => daysSince(r.details.checkedAt) > (r.category === 'screen' && r.status === 'todo' ? 30 : 150);
 const isFilm = (r) => r.category === 'screen' && r.details.tmdbId;
+const isStale = (r) => (isFilm(r) && !r.details.free)
+  || daysSince(r.details.checkedAt) > (r.category === 'screen' && r.status === 'todo' ? 30 : 150);
 const isKnownPlace = (r) => r.category === 'place' && /^[NWR]\d+$/.test(r.details.osmId || '');
 
 /* La fiche a pu changer ou disparaître pendant l'appel : on repart de son état
