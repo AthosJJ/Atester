@@ -224,3 +224,8 @@ Contraste mesuré sur chaque texte visible, dans les deux thèmes (seuil 4,5:1).
 - **Bouton + de Livres & podcasts** : il ne faisait rien quand les deux types étaient affichés, erreur introduite en 2.1.0 (une fonction utilisée sans être importée). Corrigé, et tous les fichiers ont été passés à ESLint : aucun autre oubli de ce genre. Le + est maintenant testé depuis chaque onglet, liste vide et liste remplie.
 - **Dock sans texte** (demandé, écart avec SPEC.md qui prévoyait des libellés) : quatre icônes et le + sur une seule ligne, dans une barre de 60 px au lieu de 66. Le + ne dépasse plus et ne couvre plus la carte. Le nom de chaque onglet reste en titre de page et pour VoiceOver et TalkBack.
 - **Plateformes gratuites** (demandé) : Arte, France TV et les autres, avec ou sans publicité, viennent après les abonnements avec la mention « gratuit », et comptent dans le filtre Plateforme. Les films déjà enregistrés sont complétés une fois, 8 au plus par lancement, ou dès qu'on ouvre leur fiche.
+
+## 23. Version 2.2.4 : champs sans exemples
+
+- **Textes d'exemple supprimés** (demandé) : « Prends la quenelle… » sous « Ce qu'on m'en a dit », et tous les autres (adresse, ville, auteur, année, lien, épisode, avis, sous-catégorie, adresse e-mail). Les champs s'ouvrent vides. Restent les textes qui sont le seul nom du champ : « Titre du film ou de la série », « Autre personne… », « Rechercher dans… ».
+- Pour un podcast, le champ « Par » s'appelle « Auteur ou radio » ; la fiche d'exemple « Le Bouchon des Filles » n'a plus de note.

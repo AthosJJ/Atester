@@ -105,7 +105,7 @@ function build() {
         <label class="field">
           <span class="field-label">Adresse e-mail</span>
           <input class="input" type="email" name="email" autocomplete="username" inputmode="email"
-            autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="prenom@exemple.fr">
+            autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next">
         </label>
         <label class="field">
           <span class="field-label">Mot de passe</span>

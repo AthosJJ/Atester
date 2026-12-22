@@ -38,7 +38,7 @@ export function openDoneSheet(id, { onDone = null } = {}) {
       </div>
       <label class="field">
         <span class="field-label">Mon avis <span class="opt">facultatif</span></span>
-        <textarea class="textarea" rows="3" placeholder="Ce que tu en as pensé…">${esc(reco.myReview)}</textarea>
+        <textarea class="textarea" rows="3">${esc(reco.myReview)}</textarea>
       </label>`,
     foot: `<button type="button" class="btn btn-ok block" data-ok>${icon('check', { size: 20, stroke: 2.8 })}Valider</button>`
   });
