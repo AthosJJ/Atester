@@ -22,11 +22,11 @@ Le descriptif (`SPEC.md`) est suivi dans son intégralité. En l'analysant, plus
 
 - **Recherche repliée dans un bouton rond** : le champ s'ouvre d'un tap (clavier ouvert) et libère environ 50 px pour la carte et les listes.
 - **Barre compacte au défilement** (titre et bouton Filtres) : les filtres restent à portée sans remonter.
-- **Ligne « 12 lieux · Plus récent ⌄ »** au-dessus des listes : le nombre de résultats et le tri sont visibles et à un tap (le descriptif ne situait pas le tri).
+- **Ligne « 12 lieux · Plus récent ⌄ »** au-dessus des listes (jusqu'à la 2.4.0, voir section 25) : le nombre de résultats et le tri sont visibles et à un tap (le descriptif ne situait pas le tri).
 - **Un seul état de statut** : le contrôle « À voir / Vu / Tout » et la section Statut du panneau pilotent le même filtre ; le statut par défaut ne gonfle pas le badge du bouton Filtres ; chaque segment affiche son compteur.
 - **Rangée de puces utile** : seules les sous-catégories qui contiennent au moins un élément y figurent.
 - **Panneau de filtres en direct** : la liste bouge derrière pendant qu'on coche ; le fermer en glissant garde la sélection.
-- **Balayage dans les deux sens** : à gauche « testé » (ou « remettre à tester » si c'est déjà fait), à droite « favori », avec couleur et icône ; une astuce l'explique une fois.
+- **Balayage dans les deux sens** : à gauche « testé » (ou « remettre à tester » si c'est déjà fait), à droite « favori », avec couleur et icône ; une astuce l'expliquait une fois (jusqu'à la 2.4.0).
 - **Appui long** sur une carte ou une affiche : menu d'actions rapides (le balayage est peu pratique dans une grille d'affiches).
 - **Annulation partout** : statut, « Pas pour moi », suppression d'une recommandation ou d'une personne.
 - Toucher l'onglet actif remonte en haut ; l'app se rouvre sur le dernier onglet utilisé, avec ses filtres.
@@ -63,7 +63,7 @@ Le descriptif (`SPEC.md`) est suivi dans son intégralité. En l'analysant, plus
 
 ## 7. Écarts techniques assumés
 
-- Modules ajoutés à la structure prévue : `js/utils.js`, `js/store/settings.js` (table `meta`), `js/services/{http,geo,map,demo}.js`, `js/views/{content-tab,empty,hints}.js`, `js/components/{reco-actions,swipe,celebrate}.js`, et `tools/` (icônes, contrôle du service worker).
+- Modules ajoutés à la structure prévue : `js/utils.js`, `js/store/settings.js` (table `meta`), `js/services/{http,geo,map,demo}.js`, `js/views/{content-tab,empty}.js`, `js/components/{reco-actions,swipe,celebrate}.js`, et `tools/` (icônes, contrôle du service worker).
 - Seul le cache de la coquille est purgé à chaque version : les tuiles et les affiches déjà vues restent disponibles hors ligne après une mise à jour.
 - `#/ajout` ouvre la feuille d'ajout par-dessus l'onglet de la catégorie (c'est un panneau, pas une page).
 - Grand titre à 30 px au lieu de 28 px (en police arrondie jusqu'à la 1.3, en police système depuis la 1.4, comme le prévoit le descriptif).
@@ -75,7 +75,7 @@ Le descriptif (`SPEC.md`) est suivi dans son intégralité. En l'analysant, plus
 | Accent unique terracotta `#E07A5F` | Palette « Encre » : boutons pleins encre (texte crème), touches de corail `#E8846A` (onglet actif, icônes, liens) ; en sombre, boutons crème. Icône et écrans de lancement recolorés | Le terracotta en aplat paraissait lourd ; l'encre garde le caractère chaleureux avec plus de légèreté |
 | `apple-mobile-web-app-status-bar-style` : `black-translucent` | `default`, avec `theme-color` crème en clair et brun nuit en sombre : plus de bande colorée, la couleur du fond continue jusqu'en haut | Demande explicite : pas de bande en haut. Sur un iPhone où l'app est déjà installée, la retirer puis la réinstaller peut être nécessaire pour qu'iOS prenne le nouveau réglage |
 | Tuiles `tile.openstreetmap.org`, filtre CSS en mode sombre | Fonds CARTO, « Couleurs douces » ou « Épuré » au choix, sombre en thème sombre. **Remplacés en 1.2** : CARTO exige désormais une clé (voir section 9) | Carte plus épurée et plus lisible sous les épingles |
-| « Itinéraire » ouvre Plans | Feuille « Itinéraire avec… » : Plans, Google Maps ou Waze ; Réglages › Carte et itinéraire permet de choisir une app par défaut (le bouton ouvre alors directement cette app) | On ne peut pas savoir quelles apps sont installées ; chaque choix est un lien universel (l'app s'ouvre si elle est là, son site sinon) |
+| « Itinéraire » ouvre Plans | Feuille « Itinéraire avec… » : Plans, Google Maps ou Waze ; Réglages › Itinéraire permet de choisir une app par défaut (le bouton ouvre alors directement cette app) | On ne peut pas savoir quelles apps sont installées ; chaque choix est un lien universel (l'app s'ouvre si elle est là, son site sinon) |
 | Avatar : initiales sur la couleur de la personne | Photo facultative : touche l'avatar (pastille appareil photo) ou le bouton rond « Photo » de sa fiche, choisis dans la photothèque ou prends une photo, puis recadre (glisser, pincer ou curseur de zoom) dans un cercle. La photo apparaît partout où la personne apparaît ; « Retirer » s'annule. La couleur reste utilisée pour ses étiquettes | Reconnaître les gens d'un coup d'œil |
 | Format d'export : `id`, `name`, `color`, `isMe`, `createdAt` | Champ facultatif `photo` (JPEG carré de 320 px en data URL, environ 30 Ko) ; `schemaVersion` reste à 1. À l'import, une photo invalide est ignorée ; en fusion, une personne sans photo reprend celle de la sauvegarde | La sauvegarde reste complète ; une ancienne version de l'app ignore simplement ce champ |
 
@@ -225,12 +225,76 @@ Contraste mesuré sur chaque texte visible, dans les deux thèmes (seuil 4,5:1).
 - **Dock sans texte** (demandé, écart avec SPEC.md qui prévoyait des libellés) : quatre icônes et le + sur une seule ligne, dans une barre de 60 px au lieu de 66. Le + ne dépasse plus et ne couvre plus la carte. Le nom de chaque onglet reste en titre de page et pour VoiceOver et TalkBack.
 - **Plateformes gratuites** (demandé) : Arte, France TV et les autres, avec ou sans publicité, viennent après les abonnements avec la mention « gratuit », et comptent dans le filtre Plateforme. Les films déjà enregistrés sont complétés une fois, 8 au plus par lancement, ou dès qu'on ouvre leur fiche.
 
-## 23. Version 2.2.4 : champs sans exemples
+## 23. Version 2.3.0 (bêta) : contacts, envois et conversations
 
-- **Textes d'exemple supprimés** (demandé) : « Prends la quenelle… » sous « Ce qu'on m'en a dit », et tous les autres (adresse, ville, auteur, année, lien, épisode, avis, sous-catégorie, adresse e-mail). Les champs s'ouvrent vides. Restent les textes qui sont le seul nom du champ : « Titre du film ou de la série », « Autre personne… », « Rechercher dans… ».
-- Pour un podcast, le champ « Par » s'appelle « Auteur ou radio » ; la fiche d'exemple « Le Bouchon des Filles » n'a plus de note.
+Demande : s'ajouter entre utilisateurs, s'envoyer des recommandations, y répondre, et dire à la personne ce qu'on en a pensé. Écart assumé avec SPEC.md, qui décrit une app personnelle. Essai sur la bêta avant la version publiée.
 
-## 24. Version 2.2.5 : deux corrections
+- **Pseudo** : choisi au premier échange, avec « J'ai 15 ans ou plus ». 3 à 20 caractères, unique sans tenir compte des majuscules, modifiable dans Réglages › Échanges. C'est la seule chose que les autres voient, jamais l'e-mail. Pas d'annuaire : il faut le pseudo exact, ou un lien partagé.
+- **Contacts** : une demande, puis l'accord de l'autre. Personne ne reçoit rien d'un inconnu. À l'ajout, « Qui est @marc ? » rattache le compte à une personne de la liste : ses recos arrivent sous son prénom.
+- **Envoyer à…** : bouton sur chaque fiche et dans l'appui long, vers un ou plusieurs contacts, avec un mot. Seule la fiche descriptive part (titre, affiche, adresse, lien). Jamais la note, l'avis, le statut, ce qu'on en a dit, ni qui l'a conseillée.
+- **Échanges** (depuis Personnes, avec une pastille) : Reçues, à ajouter ou non ; Envoyées, avec « Dans sa liste ». « Non merci » reste privé : l'autre voit « Envoyée ». (Réunis par personne en 2.4.0.)
+- **Ajouter** crée la fiche, avec le contact dans « Recommandé par » et son mot dans « Ce qu'on m'en a dit ». Fiche et état changent dans une seule écriture : tout passe, ou rien. Déjà dans la liste : la fiche est complétée.
+- **Conversation** sur chaque reco (100 messages au plus), et **« Le dire à Marc »** quand on note une reco d'un contact : éteint la première fois, ensuite comme la dernière fois.
+- **Signaler, bloquer, supprimer** dans le menu d'une conversation. Bloquer coupe le contact et masque les échanges. Les signalements se lisent dans la console Firebase, sous `apps/atester/reports`.
+- **Hors ligne** : envois, réponses et ajouts partent au retour du réseau. Seule la recherche d'un pseudo demande une connexion.
+- **Pas de notification système** (il faudrait un serveur) : après un envoi, « Prévenir » ouvre la feuille de partage du téléphone.
+- **Fiches reçues** : revérifiées champ par champ, comme un import. Les images ne viennent que d'Apple, de Google et de TMDB, pour qu'aucune adresse inconnue ne sache quand on les regarde.
+- **Bouton « Valider »** : contraste corrigé dans les deux thèmes (4,2:1 en clair, 2,2:1 en sombre auparavant).
 
-- **« Afficher le mot de passe »** : sur l'écran de connexion, le bouton était hors de l'écran, à gauche, depuis la 2.0.0.
-- **« Ajouter » dans la fiche d'une personne** : la personne est de nouveau choisie d'avance. Deux boutons portaient le même nom dans le code, et un second formulaire, sans elle, remplaçait le premier.
+**Bêta et version publiée** partagent les mêmes comptes et les mêmes fiches. Dans un même navigateur, elles ne partagent plus rien d'autre : session, cache Firestore, stockage local et caches ont un nom propre à la bêta. Il faut donc se reconnecter une fois sur la bêta. Réglages y affiche « bêta » à côté du numéro de version.
+
+## 24. Version 2.4.0 (bêta) : un seul endroit par personne
+
+Retours après les premiers échanges. Rien à republier dans la console : mêmes règles, mêmes données que la 2.3.0. Les deux versions se parlent.
+
+- **Échanges par personne** (demandé, remplace Reçues, Envoyées et la conversation de chaque reco) : une ligne par personne, et tout ce qui a été envoyé et reçu dans une seule conversation, les siens à gauche, les miens à droite. Un message reste rattaché à une reco : la dernière, ou celle qu'on choisit par son menu « … » › Répondre. Quand elle est plus haut, le message rappelle son titre et le toucher y remonte.
+- **Recos refusées** (demandé) : après « Non merci », la reco reste dans la conversation, marquée « Refusée », avec « Ajouter ». Celles refusées en 2.3.0 y sont aussi. L'autre voit toujours « Envoyée ».
+- **Pseudo à l'inscription** (demandé) : obligatoire pour les nouveaux comptes, avec « J'ai 15 ans ou plus ». Interrompu, il est redemandé au lancement suivant. Les comptes déjà créés gardent le choix au premier échange. Si le serveur refuse (règles non publiées, quota), l'app s'ouvre quand même.
+- **Fiche d'une personne** (demandé, écart avec SPEC.md) : seul le + reste, sans « Ses lieux » ni « Plus ». Ses lieux se retrouvent avec le filtre Personne de l'onglet Lieux. « Nos échanges » est dans le menu « … ».
+- **Ce + choisit la personne d'avance** : il ouvrait le formulaire sans elle, deux boutons portant le même nom dans le code.
+- **Textes d'exemple supprimés** (demandé, comme en 2.2.4 sur la version publiée) : « Prends la quenelle… » et tous les autres. Pour un podcast, « Par » s'appelle « Auteur ou radio ».
+- **« Afficher le mot de passe »** : le bouton était hors de l'écran depuis la 2.0.0.
+- **Faux refus** : quand le réseau coupait juste après un envoi, Firestore le renvoyait et les règles refusaient ce doublon. L'app annonçait « Message refusé », ou « Ce pseudo est déjà pris », pour ce qui était bien arrivé. Elle vérifie maintenant avant de le dire.
+- Une conversation s'ouvre au premier élément non lu. Un message qui arrive pendant qu'on lit plus haut est annoncé sans faire bouger la page. « n recos à voir » remonte à la dernière reco sans réponse.
+
+## 25. Version 2.5.0 (bêta) : une app plus aérée
+
+Demandé après essai : « ces icônes dans les réglages sont top much », « elle n'est pas très aérée ». Choix fait sur des images avant / après. Rien à republier dans la console : mêmes règles, mêmes données que la 2.4.0.
+
+Principes : la couleur seulement là où elle dit quelque chose, plus de boîte dans une boîte, le gras réservé aux titres, chaque information une seule fois, des marges de 20 px au lieu de 16.
+
+- **Gardé tel quel** (demandé) : les boutons d'« Ajouter » (catégories, « Je suis devant », personnes, sous-catégories, dates) et les trois cases d'une fiche personne.
+- **Réglages sans icônes** : une page de texte, quatre groupes, puis « Se déconnecter » et « Tout effacer ». Thème, carte et itinéraire s'ouvrent en petit menu ; les sous-catégories et « À propos » ont leur panneau.
+- **Listes** sans cadre, d'un bord à l'autre : l'image, le titre, « Lyon · Paul ». À droite, la distance si elle est connue, ma note, ou une icône quand c'est testé sans note, « Pas pour moi » ou sans position. La ligne « 12 lieux · Plus récent » disparaît : le nombre est dans les onglets (sur la carte pour les lieux), le tri dans un bouton au bout de leur ligne (corail quand il n'est pas « Plus récent »).
+- **En-têtes** : icônes sans rond, sous-catégories en texte, « Carte / Liste » et « À voir / Vu / Tout » en onglets soulignés.
+- **Fiches** : blocs sans cadre. « Ce qu'on m'en a dit » est une citation sous « Recommandé par » ; la sous-catégorie rejoint la ligne sous le titre.
+- **Fiche personne** : plus de « Dernière recommandation… » ; une rubrique vide avec le filtre choisi ne s'affiche plus.
+- **Ajouter** : le champ « Autre personne… » s'ouvre en touchant « Autre », au bout des prénoms (d'emblée s'il n'y a encore personne) ; les sous-catégories tiennent sur une ligne qui glisse, et celle qui est devinée vient d'elle-même à l'écran.
+- **Filtres** : des visages pour les personnes, des puces en texte avec leur nombre. Le tri n'y est plus (il a son bouton). « Zone de la carte » y arrive, avec sa puce sous l'en-tête quand elle sert.
+- **Astuce du balayage** supprimée (`js/views/hints.js`), comme les autres phrases d'aide.
+- **Petits écrans** : les boutons du bas des panneaux et de l'aperçu de la carte tiennent dans 320 px. Le bouton « Supprimer » d'une sous-catégorie n'annonce plus le nombre d'éléments, la confirmation le dit. Contrastes repris : balayage « Testé » en sombre, rouge de « Supprimer » en clair.
+
+### Écarts avec SPEC.md
+
+| Descriptif | Bêta 2.5.0 |
+| --- | --- |
+| Carte de recommandation : avatars des personnes, badge de statut à droite | Prénoms en texte ; à droite, seulement ce qui sort de l'ordinaire |
+| Liste des lieux : sous-catégorie en toutes lettres, badge « Position à ajouter » | La pastille colorée ; une épingle orangée |
+| Grille des films : année et initiales sous l'affiche | Les prénoms ; l'année est sur la fiche |
+| Podcasts : « par Marie » | « France Inter · Marie » |
+| Personnes : compteurs par catégorie avec icônes | « 6 recos » ; le détail est sur la fiche |
+| Fiche personne : « dernière recommandation il y a 12 jours » | Retiré |
+| Contrôles segmentés (Carte / Liste, À voir / Vu / Tout) | Onglets de texte |
+| Fiche : puce de sous-catégorie, bloc « Ce qu'on m'en a dit » | Dans la ligne sous le titre ; citation sous « Recommandé par » |
+
+## 26. Version 2.5.1 : « Pas pour moi » se retrouve, la bêta passe sur la version de base
+
+**Version de base** (demandé : « tu peux ensuite tout push sur la version de base, ça me plait ») : elle passe de la 2.2.5 à la 2.5.1, avec tout ce que décrivent les §23 à §26. Ses 2.2.4 et 2.2.5 (champs sans textes d'exemple, bouton du mot de passe, personne choisie d'avance) sont résumées au §24. Chacun reste connecté et garde ses données ; le pseudo n'est demandé qu'aux nouveaux comptes. Rien à republier dans la console.
+
+« Pas pour moi », retour : « je ne sais pas à quoi elle sert car elle n'est pas très intuitive à retrouver ensuite ».
+
+- **À quoi elle sert** : écarter une reco sans la supprimer. Elle quitte « À tester », garde sa fiche et la personne qui l'a conseillée, et peut revenir à tout moment (« Remettre à voir », ou un balayage vers la gauche).
+- **Où elle est** : une rubrique « Pas pour moi », avec son nombre, à la fin des Lieux en liste, des Films & séries, des Livres & podcasts et de chaque fiche personne. Elle se déplie d'un toucher et reste comme on l'a laissée. Elle accompagne « À voir » et « Tout », pas « Vu ». Auparavant, ces recos étaient mélangées aux autres dans Lieux et cachées sous « Tout » ailleurs.
+- **Recherche et filtres** : quand seules des recos écartées répondent, la rubrique s'ouvre d'elle-même. Le statut « Pas pour moi » du panneau Filtres existe toujours. Sur la carte, leurs épingles restent grisées.
+- **Lisibles** : seule leur image est grisée, le texte ne l'est plus.
+- **Onglets de Livres & podcasts** : sous 390 px de large, ou avec beaucoup de titres, la ligne poussait le bouton de tri hors de l'écran (depuis la 2.5.0). Elle se resserre, puis seul l'onglet choisi garde son nombre.

@@ -5,20 +5,23 @@ import { startSync, pendingWipe, lastSyncError } from './store/cloud.js';
 import { allRecos, getReco } from './store/recommendations.js';
 import { me, ensureMe } from './store/persons.js';
 import { getPref } from './store/settings.js';
-import { watchAuth, logout } from './services/account.js';
+import { contactOf, newsCount, isWaiting, isMyAdvice, cleanPseudo, requirePseudo, pseudoDue } from './store/social.js';
+import { watchAuth, logout, justCreated } from './services/account.js';
 import { tmdbKey } from './services/keys.js';
 import { freshenFilms } from './services/freshen.js';
 import { legacySummary } from './services/legacy.js';
-import { showLogin, hideLogin } from './views/login.js';
+import { showLogin, hideLogin, askPseudo } from './views/login.js';
 import {
   CONTENT_TABS, hasFilterParams, fromParams, replaceFilters, toQuery, resetFilters, catsShown
 } from './store/filters.js';
 import { initRouter, parseHash, go, back, replaceQuiet, TAB_ROUTES } from './router.js';
-import { renderTabbar, setActiveTab, showTabbar, setFabInvite } from './components/tabbar.js';
-import { toast, showUpdateBanner } from './components/toast.js';
+import { renderTabbar, setActiveTab, showTabbar, setFabInvite, setTabBadge } from './components/tabbar.js';
+import { toast, hideToast, showUpdateBanner } from './components/toast.js';
 import { openSheet, closeAllSheets, closeTopSheet, openSheets, HAS_CLOSE_WATCHER } from './components/bottom-sheet.js';
 import { hooks as recoHooks } from './components/reco-actions.js';
 import { chooseDirections } from './components/directions.js';
+import { toggleFold } from './components/fold.js';
+import { openAddContact } from './components/contacts.js';
 import { icon } from './components/icons.js';
 import { silentPosition } from './services/geo.js';
 import { initViewport } from './services/viewport.js';
@@ -27,7 +30,6 @@ import { loadDemo } from './services/demo.js';
 import { openAdd, openEdit, addHooks } from './views/add.js';
 import { personHooks } from './views/person-detail.js';
 import { settingsHooks } from './views/settings.js';
-import { hideSwipeHint } from './views/hints.js';
 import placesView from './views/places.js';
 import screensView from './views/screens.js';
 import podcastsView from './views/podcasts.js';
@@ -35,8 +37,10 @@ import personsView from './views/persons.js';
 import personDetailView from './views/person-detail.js';
 import recoDetailView from './views/reco-detail.js';
 import settingsView from './views/settings.js';
+import exchangesView, { toldText, talkUrl } from './views/exchanges.js';
+import conversationView from './views/conversation.js';
 import { CATS_OF, TAB_OF } from './config.js';
-import { $, esc, lsGet, lsSet, isStandalone, IS_IOS } from './utils.js';
+import { $, esc, plural, lsGet, lsSet, isStandalone, IS_IOS } from './utils.js';
 
 const VIEWS = {
   lieux: placesView,
@@ -45,8 +49,12 @@ const VIEWS = {
   personnes: personsView,
   reco: recoDetailView,
   personne: personDetailView,
+  echanges: exchangesView,
+  echange: conversationView,
   reglages: settingsView
 };
+/* Écrans où paraissent contacts et envois. */
+const SOCIAL_VIEWS = ['personnes', 'personne', 'echanges', 'echange', 'reglages'];
 
 let current = null;
 const scrolls = new Map();
@@ -109,18 +117,19 @@ function show(name, route, dir) {
   }
   document.documentElement.classList.toggle('no-anim', same);
   view.show(route, { dir });
+  if (['echanges', 'echange'].includes(name)) hideToast('news'); // déjà sous les yeux
 
   if (same && dir === 'replace' && isTab) {
     window.scrollTo({ top: 0, behavior: 'smooth' }); // toucher l'onglet actif remonte en haut
   } else if (!same) {
-    window.scrollTo(0, dir === 'back' || isTab ? (scrolls.get(key) || 0) : 0);
+    window.scrollTo(0, dir === 'back' || isTab ? (scrolls.get(key) || 0) : view.startAt?.() || 0);
   }
 }
 
 function onRoute(route, { dir }) {
   if (route.name !== 'ajout') closeAllSheets();
 
-  if (!route.name || !(route.name in VIEWS || route.name === 'ajout')) {
+  if (!route.name || !(route.name in VIEWS || ['ajout', 'ajouter'].includes(route.name))) {
     go('#/' + (lsGet('lastTab') || 'lieux'), { replace: true });
     return;
   }
@@ -131,6 +140,14 @@ function onRoute(route, { dir }) {
     replaceQuiet('#/' + tab);
     onRoute(parseHash(), { dir: 'replace' });
     openAdd({ category: cat || null, personId: route.params.p || null });
+    return;
+  }
+
+  // Lien partagé par un contact : #/ajouter/marc
+  if (route.name === 'ajouter') {
+    replaceQuiet('#/personnes');
+    onRoute(parseHash(), { dir: 'replace' });
+    openAddContact({ pseudo: cleanPseudo(route.id) });
     return;
   }
 
@@ -159,6 +176,26 @@ function currentCategory() {
   if (shown.length === 1) return shown[0];
   const last = getPref('lastCategory');
   return cats.includes(last) ? last : cats[0];
+}
+
+/* ════════ Nouveautés ════════
+   Un message quand quelque chose arrive pendant que l'app est ouverte, ou
+   depuis la dernière fois ; la pastille reste ensuite. */
+function showNews({ type, contact, shares = [] }) {
+  if (document.hidden || openSheets()) return;
+  const name = contact && contactOf(contact).name;
+  if (type === 'request') toast(`${name} veut t’ajouter`, { icon: 'user-plus', action: { label: 'Voir', run: () => go('#/personnes') } });
+  if (type === 'accepted') toast(`${name} t’a ajouté`, { icon: 'check', tone: 'ok' });
+  const fresh = shares.filter((s) => current?.name !== 'echanges' && !(current?.name === 'echange' && current.route.id === s.other));
+  if (!fresh.length) return;
+  const s = fresh[0];
+  const who = contactOf(s.other).name;
+  const alone = fresh.every((x) => x.other === s.other);
+  const last = s.thread[s.thread.length - 1];
+  const text = fresh.length > 1 ? `${alone ? `${who} : ` : ''}${fresh.length} nouveautés`
+    : isWaiting(s) ? `${who} t’envoie « ${s.item.title} »`
+      : last?.rating && isMyAdvice(s) ? `${who} ${toldText(s.item)}, ${plural(last.rating, ['étoile', 'étoiles'])}` : `${who} t’a répondu`;
+  toast(text, { icon: 'inbox', tag: 'news', action: { label: 'Voir', run: () => go(alone ? talkUrl(s.other) : '#/echanges') } });
 }
 
 /* ════════ Service worker et mises à jour ════════ */
@@ -334,13 +371,20 @@ function wire() {
       current?.view.refresh?.({ source: 'meta' });
     }
   });
+  on('social', () => {
+    setTabBadge('personnes', newsCount());
+    if (!SOCIAL_VIEWS.includes(current?.name)) return;
+    document.documentElement.classList.add('no-anim');
+    current.view.refresh?.({ source: 'social' });
+  });
+  on('news', showNews);
   on('sync-error', ({ code, message }) => {
     toast(message, { icon: 'cloud-off', duration: 6000 });
     if (code === 'unauthenticated') endSession();
   });
 
   document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-open], [data-act="add"], [data-act="demo"], [data-act="reset"], [data-act="hide-hint"], [data-act="directions"]');
+    const t = e.target.closest('[data-open], [data-act="add"], [data-act="demo"], [data-act="reset"], [data-act="directions"], [data-act="fold"]');
     if (!t) return;
     if (t.dataset.open) { go(`#/reco/${encodeURIComponent(t.dataset.open)}`); return; }
     switch (t.dataset.act) {
@@ -353,10 +397,10 @@ function wire() {
       case 'demo':
         loadDemo().then((n) => toast(`${n} exemples chargés`, { icon: 'sparkles' }));
         break;
+      case 'fold': toggleFold(t); break;
       case 'reset':
         if (current && CONTENT_TABS.includes(current.name)) resetFilters(current.name);
         break;
-      case 'hide-hint': hideSwipeHint(); break;
       default: break;
     }
   });
@@ -406,7 +450,12 @@ async function offerLegacyImport() {
    ensuite), puis les vues se montent. */
 async function startApp(user) {
   await startSync(user.uid);
+  if (justCreated()) requirePseudo();
   if (!me()) await ensureMe();
+  if (pseudoDue() && navigator.onLine) {
+    hideSplash();
+    await askPseudo(endSession);
+  }
 
   for (const [name, view] of Object.entries(VIEWS)) {
     view.el = document.getElementById('view-' + name);
@@ -416,6 +465,7 @@ async function startApp(user) {
   wire();
   initRouter(onRoute);
   setFabInvite(allRecos().length === 0);
+  setTabBadge('personnes', newsCount());
   hideSplash();
   // Refus du serveur pendant le chargement (règles non publiées, quota) : on le dit.
   const err = lastSyncError();

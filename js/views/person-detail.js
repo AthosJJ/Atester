@@ -1,24 +1,29 @@
-/* Fiche d'une personne : statistiques, boutons ronds (ses lieux sur la carte,
-   ajouter une recommandation de…, photo et couleur, plus), filtre de statut
-   commun et trois sections repliables. Menu : renommer, fusionner, supprimer. */
+/* Fiche d'une personne : photo, statistiques, + pour ajouter une de ses
+   recommandations, filtre de statut commun et sections repliables. Menu :
+   échanges, renommer, contact, fusionner, bloquer, supprimer. */
 import { icon } from '../components/icons.js';
 import { avatar, personChip } from '../components/person-avatar.js';
 import { recoRow } from '../components/reco-card.js';
+import { fold, asideFold } from '../components/fold.js';
+import { textTabs, syncTabs } from '../components/text-tabs.js';
 import { bindSwipe, bindLongPress } from '../components/swipe.js';
 import { swipeStatus, toggleFav, contextMenu } from '../components/reco-actions.js';
 import { openSheet, actionSheet, confirmSheet, promptSheet } from '../components/bottom-sheet.js';
 import { cropPhoto } from '../components/photo-crop.js';
+import { openAddContact, cancelRequest, removeContact, block } from '../components/contacts.js';
 import { toast } from '../components/toast.js';
 import {
   getPerson, allPersons, personStats, renamePerson, setPersonColor, setPersonPhoto, mergePersons,
   soleRecos, deletePerson, restorePerson, searchPersons
 } from '../store/persons.js';
+import { contactFor, askedFor, sharesWith, hasMore } from '../store/social.js';
 import { on } from '../store/events.js';
 import { recosByPerson } from '../store/recommendations.js';
-import { sortRecos } from '../store/filters.js';
+import { sortRecos, showsAside } from '../store/filters.js';
 import { CATEGORIES, CATEGORY_KEYS, AVATAR_COLORS, SUBCAT_COLORS } from '../config.js';
-import { esc, inkOn, relDate, fmtNumber, lsGet, lsSet, plural, haptic } from '../utils.js';
-import { back, replaceRoute } from '../router.js';
+import { esc, inkOn, fmtNumber, plural, haptic } from '../utils.js';
+import { back, go, replaceRoute } from '../router.js';
+import { talkUrl } from './exchanges.js';
 import { lastPosition } from '../services/geo.js';
 
 let section, navbar, wrap;
@@ -27,7 +32,22 @@ let statusFilter = 'all';
 const hooks = { add: null };
 export const personHooks = hooks;
 
-function folded(cat) { return Boolean(lsGet('fold:' + cat)); }
+const STATUSES = [{ key: 'all', label: 'Tout' }, { key: 'todo', label: 'À tester' }, { key: 'done', label: 'Testé' }];
+
+/* Une section repliable par catégorie qui a quelque chose à montrer, puis ce
+   qui n'est pas pour moi. */
+function folds(all) {
+  const statuses = statusFilter === 'all' ? [] : [statusFilter];
+  const position = lastPosition();
+  const sorted = sortRecos(all, 'recent');
+  const shown = sorted.filter((r) => r.status !== 'dropped' && (!statuses.length || statuses.includes(r.status)));
+  const aside = showsAside(statuses) ? sorted.filter((r) => r.status === 'dropped') : [];
+  const rows = (list) => `<div class="list">${list.map((r, i) => recoRow(r, { i, position, who: false })).join('')}</div>`;
+  return CATEGORY_KEYS.map((cat) => {
+    const items = shown.filter((r) => r.category === cat);
+    return items.length ? fold(cat, CATEGORIES[cat].label, items.length, rows(items)) : '';
+  }).join('') + asideFold(aside, rows(aside), { alone: !shown.length }) || '<div class="empty"><p>Rien avec ce filtre.</p></div>';
+}
 
 function render() {
   const p = getPerson(personId);
@@ -37,32 +57,9 @@ function render() {
     return;
   }
   const s = personStats(p.id);
+  const pseudo = (contactFor(p.id) || askedFor(p.id))?.pseudo;
   const all = recosByPerson(p.id);
-  const shown = sortRecos(all.filter((r) => statusFilter === 'all' || r.status === statusFilter), 'recent');
   navbar.querySelector('.navbar-title').textContent = p.name;
-  const segIdx = { all: 0, todo: 1, done: 2 }[statusFilter];
-  const pos = lastPosition();
-
-  const sections = CATEGORY_KEYS.map((cat) => {
-    const items = shown.filter((r) => r.category === cat);
-    const total = all.filter((r) => r.category === cat).length;
-    if (!total) return '';
-    const closed = folded(cat);
-    return `
-      <section class="fold${closed ? ' closed' : ''}" data-fold="${cat}">
-        <button type="button" class="fold-head" data-act="fold" data-cat="${cat}" aria-expanded="${!closed}">
-          <span class="bubble soft" style="--c:var(--accent)">${icon(CATEGORIES[cat].icon, { size: 18 })}</span>
-          <h3>${esc(CATEGORIES[cat].label)}</h3>
-          <span class="n">${items.length}${items.length !== total ? ` / ${total}` : ''}</span>
-          <span class="chev-i">${icon('chevron-down', { size: 18 })}</span>
-        </button>
-        <div class="fold-body">
-          ${items.length
-            ? `<div class="list">${items.map((r, i) => recoRow(r, { i, position: pos })).join('')}</div>`
-            : '<p class="hint" style="margin:0 8px 8px">Rien avec ce filtre.</p>'}
-        </div>
-      </section>`;
-  }).join('');
 
   wrap.innerHTML = `
     <header class="phero">
@@ -70,27 +67,17 @@ function render() {
         ${avatar(p, 104)}<span class="phero-cam" aria-hidden="true">${icon('camera', { size: 16, stroke: 2.4 })}</span>
       </button>
       <h1>${esc(p.name)}</h1>
-      <p class="since">${s.last ? `Dernière recommandation ${esc(relDate(s.last))}` : 'Aucune recommandation pour l’instant'}</p>
+      ${pseudo ? `<p class="since">@${esc(pseudo)}</p>` : ''}
     </header>
     <div class="stats">
       <div class="stat"><b>${s.total}</b><span>recommandation${s.total > 1 ? 's' : ''}</span></div>
       <div class="stat"><b>${s.done}</b><span>testée${s.done > 1 ? 's' : ''}</span></div>
       <div class="stat"><b>${s.avg != null ? fmtNumber(s.avg) : '–'}</b><span>note moyenne</span></div>
     </div>
-    <div class="round-actions">
-      <a class="ract" href="#/lieux?vue=carte&p=${encodeURIComponent(p.id)}" ${s.byCat.place ? '' : 'aria-disabled="true" style="opacity:.45;pointer-events:none"'}>
-        <span class="rbtn">${icon('map-pin', { size: 22 })}</span>Ses lieux</a>
-      <button type="button" class="ract primary" data-act="add-theirs" aria-label="Ajouter une recommandation de ${esc(p.name)}"><span class="rbtn">${icon('plus', { size: 24, stroke: 2.6 })}</span>Ajouter</button>
-      <button type="button" class="ract" data-act="more"><span class="rbtn">${icon('ellipsis', { size: 22 })}</span>Plus</button>
-    </div>
-    ${all.length ? `
-    <div class="seg" role="group" aria-label="Statut" style="--n:3;--i:${segIdx};margin-top:14px">
-      <span class="seg-thumb" aria-hidden="true"></span>
-      <button type="button" data-status="all" aria-pressed="${statusFilter === 'all'}">Tout</button>
-      <button type="button" data-status="todo" aria-pressed="${statusFilter === 'todo'}">À tester</button>
-      <button type="button" data-status="done" aria-pressed="${statusFilter === 'done'}">Testé</button>
-    </div>` : ''}
-    ${sections || `<div class="empty"><p>Ajoute une recommandation de ${esc(p.name)} avec le bouton +.</p></div>`}`;
+    <button type="button" class="ract" data-act="add-theirs" aria-label="Ajouter une recommandation de ${esc(p.name)}"><span class="rbtn">${icon('plus', { size: 24, stroke: 2.6 })}</span>Ajouter</button>
+    ${all.length
+      ? textTabs('Statut', STATUSES, { attr: 'status', current: statusFilter }) + `<div class="folds">${folds(all)}</div>`
+      : `<div class="empty"><p>Ajoute une recommandation de ${esc(p.name)} avec le bouton +.</p></div>`}`;
 }
 
 /* Photo et couleur : choisir (photothèque ou appareil photo), recadrer,
@@ -215,13 +202,25 @@ async function remove(p) {
 }
 
 async function more(p) {
+  const contact = contactFor(p.id);
+  const asked = askedFor(p.id);
   const actions = [{ label: 'Renommer', value: 'rename', icon: 'pencil' }];
+  if (contact && (sharesWith(contact.uid).length || hasMore())) actions.unshift({ label: 'Nos échanges', value: 'talk', icon: 'inbox', primary: true });
   if (!p.isMe) {
+    if (contact) actions.push({ label: 'Retirer des contacts', value: 'uncontact', icon: 'user-minus' });
+    else if (asked) actions.push({ label: 'Annuler la demande', value: 'cancel', icon: 'user-minus' });
+    else actions.push({ label: 'Ajouter en contact', value: 'contact', icon: 'user-plus' });
     actions.push({ label: 'Fusionner avec une autre personne', value: 'merge', icon: 'git-merge' });
+    if (contact) actions.push({ label: 'Bloquer', value: 'block', icon: 'ban', danger: true });
     actions.push({ label: 'Supprimer', value: 'delete', icon: 'trash-2', danger: true });
   }
   const v = await actionSheet({ title: p.name, actions });
+  if (v === 'talk') go(talkUrl(contact.uid));
   if (v === 'rename') rename(p);
+  if (v === 'contact') openAddContact({ personId: p.id });
+  if (v === 'cancel') cancelRequest(asked.uid);
+  if (v === 'uncontact') removeContact(contact.uid);
+  if (v === 'block') block(contact.uid);
   if (v === 'merge') merge(p);
   if (v === 'delete') remove(p);
 }
@@ -248,20 +247,17 @@ export default {
       const b = e.target.closest('[data-act], [data-status]');
       if (!b) return;
       const p = getPerson(personId);
-      if (b.dataset.status) { statusFilter = b.dataset.status; render(); return; }
+      if (b.dataset.status) {
+        statusFilter = b.dataset.status;
+        syncTabs(wrap, 'status', statusFilter);
+        wrap.querySelector('.folds').innerHTML = folds(recosByPerson(personId));
+        return;
+      }
       switch (b.dataset.act) {
         case 'back': back('#/personnes'); break;
         case 'more': if (p) more(p); break;
         case 'avatar': if (p) openAvatar(p); break;
         case 'add-theirs': if (p) hooks.add?.({ personId: p.id }); break;
-        case 'fold': {
-          const cat = b.dataset.cat;
-          lsSet('fold:' + cat, !folded(cat) || null);
-          const sec = b.closest('.fold');
-          sec.classList.toggle('closed', folded(cat));
-          b.setAttribute('aria-expanded', String(!folded(cat)));
-          break;
-        }
         default: break;
       }
     });

@@ -8,6 +8,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js';
 import { auth } from './firebase.js';
 import { wipeLocalCache } from '../store/cloud.js';
+import { LOCAL_PREFIX, CACHE_PREFIX } from '../config.js';
 
 export const MIN_PASSWORD = 8;
 
@@ -20,13 +21,23 @@ export async function signIn(email, password) {
   await signInWithEmailAndPassword(auth, cleanEmail(email), password);
 }
 
+/* Compte créé à l'instant, ici : app.js demande alors le pseudo. */
+let created = false;
+export const justCreated = () => created;
+
 export async function signUp(email, password) {
   if (String(password || '').length < MIN_PASSWORD) {
     const err = new Error('weak');
     err.code = 'auth/weak-password';
     throw err;
   }
-  await createUserWithEmailAndPassword(auth, cleanEmail(email), password);
+  created = true; // avant la réponse : onAuthStateChanged peut passer le premier
+  try {
+    await createUserWithEmailAndPassword(auth, cleanEmail(email), password);
+  } catch (err) {
+    created = false;
+    throw err;
+  }
 }
 
 /* L'e-mail contient un lien de retour vers l'app (domaine autorisé dans Firebase). */
@@ -43,8 +54,9 @@ export async function resetPassword(email) {
 
 /* Clés de localStorage liées au compte (le thème et les préférences de
    l'appareil restent). */
-const ACCOUNT_KEYS = /^a-tester:(filters:|fold:|draft$|lastTab$|map:view$|lastBackupAt$|legacy-imported$)/;
-const ACCOUNT_CACHES = ['a-tester-images', 'a-tester-tiles-ofm', 'a-tester-map'];
+const ACCOUNT_KEYS = /^(filters:|fold:|draft$|lastTab$|map:view$|lastBackupAt$|legacy-imported$)/;
+const ACCOUNT_CACHES = ['images', 'tiles-ofm', 'map'];
+const isAccountKey = (k) => k.startsWith(LOCAL_PREFIX) && ACCOUNT_KEYS.test(k.slice(LOCAL_PREFIX.length));
 
 /* Une seule déconnexion à la fois (bouton des réglages ou session expirée). */
 let ending = null;
@@ -54,10 +66,10 @@ export function logout() {
       await wipeLocalCache();
       await signOut(auth).catch(() => {});
       try {
-        for (const k of Object.keys(localStorage)) if (ACCOUNT_KEYS.test(k)) localStorage.removeItem(k);
+        for (const k of Object.keys(localStorage)) if (isAccountKey(k)) localStorage.removeItem(k);
       } catch { /* stockage indisponible */ }
       try {
-        if (window.caches) await Promise.all(ACCOUNT_CACHES.map((name) => caches.delete(name)));
+        if (window.caches) await Promise.all(ACCOUNT_CACHES.map((name) => caches.delete(CACHE_PREFIX + name)));
       } catch { /* rien */ }
     })();
   }

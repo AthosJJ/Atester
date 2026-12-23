@@ -7,11 +7,13 @@ Cahier des charges : [SPEC.md](SPEC.md) · Améliorations ergonomiques intégré
 ## Fonctionnalités
 
 - **Ajout rapide en un écran** (bouton + central) : catégorie pré-sélectionnée, le clavier s'ouvre quand on touche « Quoi », suggestions dès 3 caractères (lieux via Photon/OpenStreetMap, films et séries via TMDB, livres via Google Books, podcasts via iTunes), « Je suis devant » (position GPS et adresse), personnes récentes en un tap, sous-catégorie devinée, détection des doublons (« Déjà recommandé par Paul — ajouter Marie ? »), brouillon conservé.
-- **Lieux** : carte sur fond vectoriel OpenFreeMap, sans clé ni compte (épingles colorées par sous-catégorie, groupes au-delà de 30, recadrage automatique, aperçu flottant, « Me localiser »), repli automatique sur les tuiles OpenStreetMap, zoom à un doigt comme dans Plans (toucher deux fois puis glisser), ou liste avec distances, « Zone de la carte ». Itinéraire au choix dans Plans, Google Maps ou Waze, ou directement dans l'app choisie en Réglages ; site web du lieu ou recherche en un geste.
+- **Lieux** : carte sur fond vectoriel OpenFreeMap, sans clé ni compte (épingles colorées par sous-catégorie, groupes au-delà de 30, recadrage automatique, aperçu flottant, « Me localiser »), repli automatique sur les tuiles OpenStreetMap, zoom à un doigt comme dans Plans (toucher deux fois puis glisser), ou liste avec distances. Itinéraire au choix dans Plans, Google Maps ou Waze, ou directement dans l'app choisie en Réglages ; site web du lieu ou recherche en un geste.
 - **Films et séries** : grille d'affiches 2:3, plateformes en France, par abonnement ou gratuites (JustWatch via TMDB), chacune ouvrant le film ou, à défaut, la page « Où regarder » de TMDB.
 - **Livres et podcasts** dans un même onglet : puces Livres et Podcasts pour isoler un type et ouvrir ses genres, statuts adaptés (À lire, À écouter). Livres : couverture, auteur, année, pages, lien vers Google Books. Podcasts : pochette, épisode précis, « Ouvrir dans Podcasts ».
-- **Personnes** : photo facultative (photothèque ou appareil photo, recadrage dans un cercle), compteurs par catégorie, note moyenne, fiche avec « Ses lieux sur la carte », « Ajouter une recommandation de… », renommer, couleur, fusionner, supprimer.
-- **Filtres** communs (personne, sous-catégorie, statut, ville, plateforme, favoris, note minimale) combinables, compteur en direct, valeurs sans résultat grisées, puces retirables, recherche sans accents, tri ; tout est gardé dans l'URL et sur l'appareil.
+- **Personnes** : photo facultative (photothèque ou appareil photo, recadrage dans un cercle), nombre de recommandations, note moyenne, fiche avec « Ajouter une recommandation de… », renommer, couleur, fusionner, supprimer.
+- **Contacts et envois** : pseudo choisi à l'inscription (au premier échange pour les comptes créés avant), contacts par pseudo exact ou par lien, avec l'accord des deux ; « Envoyer à… » sur chaque fiche, une conversation par personne avec tout ce qui a été envoyé et reçu (une reco refusée peut encore y être ajoutée), « Le dire à… » quand on note une reco reçue ; bloquer, signaler.
+- **« Pas pour moi »** : écarte une recommandation sans la supprimer ; elle se retrouve dans sa rubrique, en fin de liste.
+- **Filtres** communs (personne, sous-catégorie, statut, ville, plateforme, favoris, note minimale) combinables, zone de la carte, compteur en direct, valeurs sans résultat grisées, puces retirables, recherche sans accents, tri ; tout est gardé dans l'URL et sur l'appareil.
 - **Statuts** : balayage à gauche pour « testé » (note et avis facultatifs), à droite pour favori ; appui long pour les actions rapides ; annulation partout.
 - **Compte** : création, connexion, mot de passe oublié, déconnexion (l'appareil efface alors tout ce qu'il gardait du compte). Données synchronisées entre appareils, cache local pour le hors-ligne.
 - **Passage depuis la 1.x** : « Importer mes données locales » envoie l'ancien stockage de l'appareil dans le compte, sans doublons, vérifie que tout y est puis propose de vider l'ancien stockage.
@@ -30,8 +32,9 @@ Tous les chemins sont relatifs : l'app fonctionne servie depuis un sous-dossier.
 Projet Firebase `athos-apps`, forfait gratuit Spark. La configuration web est dans `js/services/firebase.js` : elle est publique par nature, ce sont les règles qui protègent les données.
 
 - **Authentication** : fournisseur « Adresse e-mail/Mot de passe » activé ; `athosjj.github.io` dans les domaines autorisés.
-- **Firestore** (région Europe) : données sous `users/{uid}/apps/atester` (document de l'app, sous-collections `recommendations` et `persons`). Lecture utilisera `users/{uid}/apps/lecture`.
-- **Règles** : contenu de [`firestore.rules`](firestore.rules), à coller dans Firestore Database › Règles, puis Publier.
+- **Firestore** (région Europe) : données sous `users/{uid}/apps/atester` (document de l'app, sous-collections `recommendations` et `persons`). Lecture utilisera `users/{uid}/apps/lecture`. Entre comptes : `usernames` et `profiles` (pseudos), `apps/atester` (`links`, `shares`, `reports`).
+- **Règles** : contenu de [`firestore.rules`](firestore.rules), à coller dans Firestore Database › Règles, puis Publier. Elles valent pour tout le projet, Lecture comprise.
+- **Index** (contacts et envois) : Firestore Database › Index › Composite, collection `shares`, champs `members` (tableau contient) puis `lastAt` (décroissant), portée Collection. Sans lui, l'app lit tous les envois au lieu des 60 derniers.
 - **Clés d'API** : créées dans la console, un document par service avec un champ `apiKey` (chaîne). `config/tmdb` pour les films et séries, `config/googlebooks` pour les livres (la même clé sert à Lecture). Sans le document, la saisie se fait à la main.
 - **Site des lieux** (facultatif) : document `config/osm`, champ `lookup` = `https://nominatim.openstreetmap.org/lookup`. À créer seulement après avoir lu les [règles d'usage de Nominatim](https://operations.osmfoundation.org/policies/nominatim/) : une demande par seconde au plus pour tous les utilisateurs réunis, pas de recherche au fil de la frappe ni de demandes en série, attribution visible, service à couper si on le demande (supprimer le document suffit). Sans ce document, la fiche propose « Chercher le site web ».
 
@@ -39,7 +42,9 @@ Projet Firebase `athos-apps`, forfait gratuit Spark. La configuration web est da
 
 1. Incrémenter `CACHE_VERSION` dans `sw.js` **et** `APP_VERSION` dans `js/config.js` (même numéro).
 2. Vérifier : `node tools/check-sw.mjs` (tous les fichiers servis sont pré-cachés, versions identiques).
-3. Pousser sur `main`. Au prochain lancement en ligne, l'app affiche « Nouvelle version disponible — Recharger ». Réglages › « Rechercher une mise à jour » force la vérification.
+3. Pousser sur `main`. Au prochain lancement en ligne, l'app affiche « Nouvelle version disponible — Recharger ». Réglages › « Mise à jour » force la vérification.
+
+La bêta (dépôt `atester-beta`, `/atester-beta/`) a exactement les mêmes fichiers : l'app reconnaît son adresse et lui donne sa propre session, ses caches et son numéro suivi de « bêta ». Publier une bêta, c'est recopier ses fichiers ici, puis rejouer les vérifications.
 
 ## Installation sur iPhone
 
@@ -66,10 +71,10 @@ js/app.js               démarrage (connexion, synchronisation), thème, clavier
 js/router.js            routes par hash (#/lieux, #/reco/:id…)
 js/config.js            catégories, sous-catégories par défaut, palettes, version
 js/utils.js             texte, dates relatives, couleurs, stockage local
-js/store/               synchronisation Firestore (cloud), recommandations, personnes, filtres, réglages, événements
+js/store/               synchronisation Firestore (cloud), recommandations, personnes, contacts et envois (social), filtres, réglages, événements
 js/services/            Firebase, compte, clés d'API, ancien stockage, Photon, sites des lieux, TMDB, liens des plateformes, mise à jour des fiches, Google Books, iTunes, sauvegarde, géolocalisation, carte, photos, clavier et viewport iOS, exemples, HTTP
-js/views/               connexion, Lieux, Films & séries, Livres & podcasts, Personnes, fiches, ajout, réglages
-js/components/          barre d'onglets, panneaux, filtres, cartes, avatars, recadrage photo, itinéraire, notes, toasts, gestes, icônes
+js/views/               connexion, Lieux, Films & séries, Livres & podcasts, Personnes, fiches, Échanges, conversation, ajout, réglages
+js/components/          barre d'onglets, onglets de texte, panneaux, filtres, cartes, contacts, envoi, avatars, recadrage photo, itinéraire, notes, toasts, gestes, icônes
 vendor/                 Leaflet 1.9, Leaflet.markercluster 1.5, MapLibre GL 6, maplibre-gl-leaflet (hors ligne, sans CDN ; le SDK Firebase vient du CDN officiel et est gardé par le service worker)
 icons/                  icônes 64, 180, 192, 512, maskable, écrans de lancement, logos TMDB et Google
 tools/                  make-icons.mjs, extract-icons.mjs, check-sw.mjs

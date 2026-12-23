@@ -1,14 +1,14 @@
 /* Onglet Livres & podcasts : liste avec la couverture des livres (2:3) ou la
-   pochette des podcasts (carrée), auteur ou émission, « par Marie ». Les puces
-   Livres et Podcasts isolent un type et ouvrent ses genres.
+   pochette des podcasts (carrée), auteur ou émission, et qui l'a conseillé. Les
+   puces Livres et Podcasts isolent un type et ouvrent ses genres.
    Balayage : gauche = lu ou écouté, droite = favori. */
-import { createHeader, listMeta, statusSegment } from './content-tab.js';
+import { createHeader, statusSegment } from './content-tab.js';
 import { emptyState, filteredEmpty } from './empty.js';
-import { swipeHint } from './hints.js';
 import { recoRow } from '../components/reco-card.js';
+import { asideFold } from '../components/fold.js';
 import { bindSwipe, bindLongPress } from '../components/swipe.js';
 import { swipeStatus, toggleFav, contextMenu } from '../components/reco-actions.js';
-import { getFilters, results, catsShown, labelsOf, recosIn } from '../store/filters.js';
+import { getFilters, listed, catsShown, recosIn } from '../store/filters.js';
 import { recosOf } from '../store/recommendations.js';
 import { CATS_OF } from '../config.js';
 
@@ -23,10 +23,9 @@ function render() {
   const st = getFilters(TAB);
   if (!recosIn(TAB).length) { body.innerHTML = emptyState(...CATS_OF[TAB]); return; }
   if (st.type && !recosOf(st.type).length) { body.innerHTML = emptyState(st.type); return; }
-  const items = results(TAB, st);
-  if (!items.length) { body.innerHTML = listMeta(TAB, items) + filteredEmpty(); return; }
-  body.innerHTML = listMeta(TAB, items) + swipeHint(labelsOf(TAB, st).status.done)
-    + `<div class="list${catsShown(TAB, st).length > 1 ? ' mixed' : ''}">${items.map((r, i) => recoRow(r, { i, newId })).join('')}</div>`;
+  const { items, aside } = listed(TAB, st);
+  const rows = (list) => `<div class="list${catsShown(TAB, st).length > 1 ? ' mixed' : ''}">${list.map((r, i) => recoRow(r, { i, newId })).join('')}</div>`;
+  body.innerHTML = (items.length ? rows(items) : '') + asideFold(aside, rows(aside), { alone: !items.length }) || filteredEmpty();
   newId = null;
 }
 
