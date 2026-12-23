@@ -80,7 +80,7 @@ function render() {
     <div class="round-actions">
       <a class="ract" href="#/lieux?vue=carte&p=${encodeURIComponent(p.id)}" ${s.byCat.place ? '' : 'aria-disabled="true" style="opacity:.45;pointer-events:none"'}>
         <span class="rbtn">${icon('map-pin', { size: 22 })}</span>Ses lieux</a>
-      <button type="button" class="ract primary" data-act="add" aria-label="Ajouter une recommandation de ${esc(p.name)}"><span class="rbtn">${icon('plus', { size: 24, stroke: 2.6 })}</span>Ajouter</button>
+      <button type="button" class="ract primary" data-act="add-theirs" aria-label="Ajouter une recommandation de ${esc(p.name)}"><span class="rbtn">${icon('plus', { size: 24, stroke: 2.6 })}</span>Ajouter</button>
       <button type="button" class="ract" data-act="more"><span class="rbtn">${icon('ellipsis', { size: 22 })}</span>Plus</button>
     </div>
     ${all.length ? `
@@ -253,7 +253,7 @@ export default {
         case 'back': back('#/personnes'); break;
         case 'more': if (p) more(p); break;
         case 'avatar': if (p) openAvatar(p); break;
-        case 'add': if (p) hooks.add?.({ personId: p.id }); break;
+        case 'add-theirs': if (p) hooks.add?.({ personId: p.id }); break;
         case 'fold': {
           const cat = b.dataset.cat;
           lsSet('fold:' + cat, !folded(cat) || null);

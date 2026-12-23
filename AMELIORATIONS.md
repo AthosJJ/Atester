@@ -229,3 +229,8 @@ Contraste mesuré sur chaque texte visible, dans les deux thèmes (seuil 4,5:1).
 
 - **Textes d'exemple supprimés** (demandé) : « Prends la quenelle… » sous « Ce qu'on m'en a dit », et tous les autres (adresse, ville, auteur, année, lien, épisode, avis, sous-catégorie, adresse e-mail). Les champs s'ouvrent vides. Restent les textes qui sont le seul nom du champ : « Titre du film ou de la série », « Autre personne… », « Rechercher dans… ».
 - Pour un podcast, le champ « Par » s'appelle « Auteur ou radio » ; la fiche d'exemple « Le Bouchon des Filles » n'a plus de note.
+
+## 24. Version 2.2.5 : deux corrections
+
+- **« Afficher le mot de passe »** : sur l'écran de connexion, le bouton était hors de l'écran, à gauche, depuis la 2.0.0.
+- **« Ajouter » dans la fiche d'une personne** : la personne est de nouveau choisie d'avance. Deux boutons portaient le même nom dans le code, et un second formulaire, sans elle, remplaçait le premier.
